@@ -1,0 +1,7 @@
+{
+  "folders": [
+    { "path": "VLC_TX" },
+    { "path": "VLC_RX" },
+    { "path": "shared" }
+  ]
+}
