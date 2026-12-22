@@ -1,0 +1,6 @@
+condition,adc,statistic,distance_cm
+一般室內光線,4095,讀值,
+完全遮光,4095,讀值,
+手機手電筒照射,139,約值,
+LED OFF,4095,讀值,0.5
+LED ON,3838.65,平均約值,0.5
