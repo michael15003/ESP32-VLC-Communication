@@ -12,7 +12,7 @@ Phase 2-2 已看到 TX 發射與 COM3 亮暗切換。使用者回報更新 RX �
 |PlatformIO TX、RX|先前自動建置兩端皆失敗。後續檢查本工作區已找到 TX 的 firmware.bin，目前 TX、RX 均有本機建置產物。|
 |硬體|列舉到兩個 USB-SERIAL CH340，VID/PID 1A86/7523，COM4 位於 1-1，COM3 位於 1-8。實際角色待拔插核對。本助手未燒錄。上拉阻值待量測。|
 |報告與影片|Word、PDF、Markdown 草稿，12 頁 PDF。姓名、學號、遠端連結、實體字元量測與實拍影片待補。|
-|GitHub|已登入的連接器沒有建立儲存庫的工具，未查到同名專案。本機無 gh，內建瀏覽器要求登入。未建立 origin、推送或公開。|
+|GitHub|[michael15003/ESP32-VLC-Communication](https://github.com/michael15003/ESP32-VLC-Communication) 為私人儲存庫。本機 main 已追蹤 origin/main，已核對首次推送的 12 筆提交及兩個版本標籤。|
 |後續|Phase 3 至 8 依序進行。CRC、Manchester、Hamming、XOR、自訂 FreeRTOS 任務與自適應判決尚未加入韌體。|
 
 ## COM4 文字輸入
@@ -42,6 +42,6 @@ PlatformIO Core 6.2.0 能讀取兩個 esp32dev 專案，載入 Espressif32 7.1.3
 
 ## 版本與下一次紀錄
 
-本儲存庫採專案專用 Git 作者 VLC Project，沒有更改全域設定。phase-2-2-host-tested 僅記錄主機驗證。建立空白私人 GitHub 儲存庫後才設定 origin。公開或推送需另取得確認。
+本儲存庫採專案專用 Git 作者 VLC Project，沒有更改全域設定。phase-2-2-host-tested 僅記錄主機驗證。首次推送已取得確認。後續推送或改為公開前需另取得確認。
 
 實測後記錄 Git 版本、時間、兩端埠號、上拉阻值、距離、光照、每個字元及失敗理由，附 CSV 或截圖。保留原檔後更新本頁、量測摘要與報告。

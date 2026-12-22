@@ -1,5 +1,9 @@
 # 變更紀錄
 
+## Phase 2-2　首次推送至 GitHub
+
+- 建立私人儲存庫並設定 origin。已核對 main、phase-2-1-baseline 與 phase-2-2-host-tested 的遠端版本。
+
 ## Phase 2-2　整行輸入
 
 - COM4 監控增加輸入回顯，按 Enter 才送出文字。板上韌體與光學格式維持原樣。
