@@ -1,6 +1,6 @@
 # 專題進度
 
-Phase 2-2 已收到發射端輸出，接收端待確認。下一個可驗收項目是兩板在實際光路還原 A 和 HELLO ESP32，並以未知字串及遮光測試復原。請先閱讀 [實機步驟](docs/experiments/驗證.md)。
+Phase 2-2 已看到 TX 發射與 COM3 亮暗切換。COM3 仍顯示 Phase 2-1 格式，請先上傳 VLC_RX 再測字元。下一個可驗收項目是兩板在實際光路還原 A 和 HELLO ESP32，並以未知字串及遮光測試復原。請先閱讀 [實機步驟](docs/experiments/驗證.md)。
 
 |項目|狀態與證據|
 |---|---|
@@ -18,6 +18,10 @@ Phase 2-2 已收到發射端輸出，接收端待確認。下一個可驗收項�
 ## Phase 2-2 首筆發射紀錄
 
 [使用者的 TX 截圖](experiments/raw_data/phase2_2_tx_b_01.png) 和 [逐位元轉錄](experiments/processed_data/phase2_2_tx_b_01.csv) 顯示小寫 b（0x62）送出完成。起始 1、資料 01100010、停止 0。十個位元起點從 18857 至 23357 ms，九個相鄰間隔均為 500 ms。TX_DONE 未附時間。這是 TX 本地排程紀錄，未量測 LED 實際切換。埠號、距離、光照和 RX 結果均未出現在截圖中。暫不計算錯誤率。
+
+## 雙視窗測試與版本核對
+
+[原始截圖](experiments/raw_data/phase2_2_j_01.png) 與 [分端轉錄](experiments/processed_data/phase2_2_j_01.csv) 顯示 TX 送完小寫 j（0x6A）。COM3（115200）有亮暗切換，輸出格式與舊版一致，未顯示字元解碼。兩端的 display_order 各自獨立，不可逐行配對。RX 的 Duration 為前一狀態時間。未提供距離及照明條件，不計 BER。下一步只更新接收板，確認出現 RX READY 或 i=-1 再重送。
 
 ## 編譯診斷
 
