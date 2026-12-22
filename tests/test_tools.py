@@ -1,0 +1,36 @@
+"""資料解析與歷史紀錄回歸測試。合成資料只存於暫存目錄。"""
+import csv
+from pathlib import Path
+import tempfile
+import unittest
+from tools.serial_logger import decode, fields
+from tools.analyze_results import capture, root
+
+
+class Logs(unittest.TestCase):
+    def test_events(self):
+        event = decode("RX_OK=0x41 duration=4750 text=A TX=1")
+        self.assertEqual(event["byte_hex"], "0x41")
+        self.assertNotIn("tx_bit", event)
+        self.assertEqual(decode("RX_ERR=TIMEOUT duration=500")["packet_status"], "TIMEOUT")
+        self.assertEqual(decode("TX=1 i=0 byte=0x41 t=123")["tx_bit"], "1")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "simulation.csv"
+            with path.open("w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=fields)
+                w.writeheader()
+                w.writerow(decode("RX=1 i=0 raw=3830 avg=3838 min=3820 max=3850 t=1"))
+                w.writerow(event)
+            self.assertEqual(capture(path), {"RX_OK": 1})
+            self.assertTrue(path.with_suffix(".png").exists())
+
+    def test_records(self):
+        with (root / "raw_data/phase2_1.csv").open(encoding="utf-8-sig") as f:
+            events = list(csv.DictReader(f))
+        self.assertEqual(events[0]["duration_ms"], "301")
+        complete = [int(r["duration_ms"]) for r in events if r["complete"] == "1"]
+        self.assertEqual(complete, [2001] * 7)
+
+
+if __name__ == "__main__":
+    unittest.main()
