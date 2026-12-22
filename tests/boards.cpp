@@ -30,7 +30,12 @@ int main() {
     transmitter::setup();
     detector::setup();
     transmitter::Serial.input = "A\r\nHELLO ESP32\n";
-    for (uint32_t t = 0; t < 62000; ++t) {
+#ifdef VLC_RAW_ASCII
+    const uint32_t end = 77000;
+#else
+    const uint32_t end = 62000;
+#endif
+    for (uint32_t t = 0; t < end; ++t) {
         transmitter::clockMs = t;
         transmitter::loop();
         detector::clockMs = 7331 + t * 101 / 100;
@@ -40,7 +45,13 @@ int main() {
     const auto& log = detector::Serial.output;
     assert(log.find("RX_ERR=") == std::string::npos);
     assert(log.find("RX_OK=0x41 ") != std::string::npos);
+#ifdef VLC_RAW_ASCII
+    assert(log.find("RX_OK=0x0D ") != std::string::npos);
+    assert(log.find("RX_OK=0x0A ") != std::string::npos);
+    assert(log.find("text=A..HELLO ESP32.\n") != std::string::npos);
+#else
     assert(log.find("text=AHELLO ESP32\n") != std::string::npos);
+#endif
     assert(!transmitter::busy && !transmitter::led);
     transmitter::Serial.input.assign(150, 'x');
     for (int n=0; n<12; ++n) {

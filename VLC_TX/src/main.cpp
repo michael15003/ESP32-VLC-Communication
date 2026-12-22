@@ -14,7 +14,11 @@ void setup() {
     digitalWrite(ledPin, LOW);
     Serial.begin(115200);
     due = millis() + 1000;
+#ifdef VLC_RAW_ASCII
+    Serial.println("TX READY | 傳送完整 ASCII，包含 CR/LF");
+#else
     Serial.println("TX READY | 輸入 ASCII，忽略 CR/LF");
+#endif
 }
 
 void loop() {
@@ -46,7 +50,10 @@ void loop() {
     // 限制每輪讀取量，以免長輸入拖慢 LED 排程。
     for (int n = 0; n < 16 && Serial.available(); ++n) {
         int c = Serial.read();
-        if (c < 0 || c == '\r' || c == '\n') continue;
+        if (c < 0) break;
+#ifndef VLC_RAW_ASCII
+        if (c == '\r' || c == '\n') continue;
+#endif
         if (queued == capacity || c > 127) {
             ++dropped;
             continue;
