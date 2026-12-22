@@ -1,9 +1,10 @@
 #include <Arduino.h>
 #include <protocol/Packet.h>
+#include <encoding/LineCode.h>
 
 constexpr int photoPin = 34;
 vlc::Filter filter;
-vlc::Receiver receiver;
+vlc::LineReceiver receiver;
 vlc::Parser parser;
 vlc::SequenceTracker tracker;
 uint32_t previous = 0, lastReport = 0;
@@ -12,7 +13,7 @@ void setup() {
     Serial.begin(115200);
     pinMode(photoPin, INPUT);
     analogReadResolution(12);
-    Serial.println("RX READY P3 | 等待光學前導碼");
+    Serial.printf("RX READY P4 mode=%s | 等待光學前導碼\n", vlc::lineName);
 }
 
 void report(vlc::Result result, uint32_t now) {
@@ -28,17 +29,17 @@ void report(vlc::Result result, uint32_t now) {
             const uint8_t c = parser.data[i];
             text[i] = (c >= 32 && c <= 126) ? char(c) : '.';
         }
-        Serial.printf("RX_PACKET=OK seq=%u len=%u crc=PASS order=%s t=%lu text=%s\n",
+        Serial.printf("RX_PACKET=OK seq=%u len=%u crc=PASS order=%s t=%lu mode=%s text=%s\n",
                       unsigned(parser.seq), unsigned(parser.len), status,
-                      (unsigned long)now, text);
+                      (unsigned long)now, vlc::lineName, text);
         return;
     }
     const char* reason = result == Result::badSync ? "SYNC" :
                          result == Result::badVersion ? "VERSION" :
                          result == Result::badLength ? "LENGTH" :
                          result == Result::badCrc ? "CRC" : "TIMEOUT";
-    Serial.printf("RX_PACKET=%s crc=%s t=%lu\n", reason,
-                  result == Result::badCrc ? "FAIL" : "NA", (unsigned long)now);
+    Serial.printf("RX_PACKET=%s crc=%s t=%lu mode=%s\n", reason,
+                  result == Result::badCrc ? "FAIL" : "NA", (unsigned long)now, vlc::lineName);
 }
 
 void loop() {
@@ -61,18 +62,29 @@ void loop() {
         if (x > maxAdc) maxAdc = x;
     }
     if (filter.used == filter.count) {
-        Serial.printf("RX=%d i=%d raw=%u avg=%.2f min=%u max=%u t=%lu\n",
-                      bit, event == vlc::Event::none || event == vlc::Event::timeout
-                           ? -1 : int(receiver.index),
-                      unsigned(raw), filter.sum / float(filter.count), minAdc,
-                      maxAdc, (unsigned long)now);
+        const bool valid = event == vlc::Event::sample || event == vlc::Event::complete;
+#if VLC_MANCHESTER
+        const int decoded = valid ? receiver.decoded : -1;
+        const int phase = receiver.phaseError;
+#else
+        const int decoded = valid ? bit : -1;
+#endif
+        Serial.printf("RX=%d i=%d light=%d raw=%u avg=%.2f min=%u max=%u t=%lu mode=%s",
+                      decoded, valid ? int(receiver.index) : -1, bit, unsigned(raw),
+                      filter.sum / float(filter.count), minAdc, maxAdc,
+                      (unsigned long)now, vlc::lineName);
+#if VLC_MANCHESTER
+        if (valid && receiver.index > 0) Serial.printf(" phase_ms=%d", phase);
+#endif
+        Serial.println("");
     }
     if (event == vlc::Event::complete) {
         report(parser.feed(receiver.value, now), now);
     } else if (event != vlc::Event::none && event != vlc::Event::sample) {
         parser.reset();
         const char* reason = event == vlc::Event::falseStart ? "START" :
+                             event == vlc::Event::badCode ? "MANCHESTER" :
                              event == vlc::Event::badStop ? "STOP" : "TIMEOUT";
-        Serial.printf("RX_ERR=%s duration=%lu\n", reason, (unsigned long)receiver.elapsed);
+        Serial.printf("RX_ERR=%s duration=%lu mode=%s\n", reason, (unsigned long)receiver.elapsed, vlc::lineName);
     }
 }

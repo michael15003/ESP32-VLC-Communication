@@ -8,6 +8,14 @@ from tools.analyze_results import capture, root
 
 
 class Logs(unittest.TestCase):
+    def test_line_code(self):
+        tx = decode("TX=1 i=0 mode=MANCHESTER half=0 led=0")
+        self.assertEqual((tx["mode"], tx["half"], tx["led"]), ("MANCHESTER", "0", "0"))
+        rx = decode("RX=0 i=8 light=0 mode=MANCHESTER phase_ms=-15")
+        self.assertEqual((rx["light"], rx["phase_ms"]), ("0", "-15"))
+        self.assertEqual(decode("RX_PACKET=OK mode=NRZ text=mode=BAD")["mode"], "NRZ")
+        self.assertEqual(decode("RX_ERR=MANCHESTER")["packet_status"], "MANCHESTER")
+
     def test_packets(self):
         ok = decode("RX_PACKET=OK seq=2 len=3 crc=PASS order=GAP t=778 text=seq=5")
         self.assertEqual([ok[k] for k in ("packet_status", "sequence", "payload_len",

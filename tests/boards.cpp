@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <protocol/Packet.h>
+#include <encoding/LineCode.h>
 #include <cassert>
 #include <random>
 
@@ -75,5 +76,6 @@ int main() {
     assert(rx.find("text=HELLO ESP32\n") != std::string::npos);
     assert(rx.find("RX_ERR=") == std::string::npos);
     assert(!transmitter::busy && !transmitter::led);
+    std::puts(vlc::lineName);
     std::puts("PASS: TX/RX loops, line mode, ADC noise, 1% clock offset, CRC rejection and recovery");
 }

@@ -34,7 +34,7 @@ struct Filter {
     }
 };
 
-enum class Event { none, sample, complete, falseStart, badStop, timeout };
+enum class Event { none, sample, complete, falseStart, badStop, badCode, timeout };
 
 class Receiver {
     bool active = false, dark = false;

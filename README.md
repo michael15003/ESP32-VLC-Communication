@@ -2,22 +2,24 @@
 
 ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryption and Error Correction
 
-**Phase 3　單向封包通訊**　[協定與測試向量](docs/phase3.md)　[實機驗證](docs/experiments/驗證.md)　[目前進度](PROJECT_STATUS.md)
+**Phase 4　Manchester 與 NRZ**　[光學編碼與模擬](docs/phase4.md)　[協定與測試向量](docs/phase3.md)　[實機驗證](docs/experiments/驗證.md)　[目前進度](PROJECT_STATUS.md)
 
-本機分支 phase-3-packets 的主機測試已通過。此環境未能完成 ESP32 編譯，尚未燒錄或實測。原本的 main 工作區仍可獨立使用 Phase 2-2。兩板請使用相同版本。
+本機分支 phase-4-manchester 已通過主機測試。此環境未能啟動 ESP32 編譯器，尚待雙板建置與實測。Phase 3 保留於 phase-3-packets。兩板須選擇相同模式，預設為 manchester。
 
 ## 研究動機與功能
 
-亮暗切換能否進一步傳送任意文字，關鍵在於沒有共用時脈時如何選擇取樣點。本階段以慢速 NRZ 和逐字元重新同步建立基準，記錄亮暗判決、取樣序號與失敗原因。接收器不持有預期字串，不使用 Wi-Fi、藍牙、電腦或額外 GPIO 同步。
+亮暗切換能否進一步傳送任意文字，關鍵在於沒有共用時脈時如何選擇取樣點。本階段比較 NRZ 逐字元重新同步與 Manchester 逐位元追蹤中央邊緣的效果。兩者使用相同封包和 2 bit/s 邏輯位元速率。接收器不持有預期字串，不使用 Wi-Fi、藍牙、電腦或額外 GPIO 同步。
 
 ~~~mermaid
 flowchart LR
     A[COM4 文字] --> B[逐行組包與 CRC-8]
-    B --> C[GPIO18 紅光 LED]
+    B --> X[Manchester 或 NRZ]
+    X --> C[GPIO18 紅光 LED]
     C -->|單向光路| D[ST-1CL5]
     D --> E[GPIO34 ADC]
     E --> F[滑動平均與遲滯]
-    F --> G[同步與 CRC-8 驗證]
+    F --> Y[取樣與解碼]
+    Y --> G[同步與 CRC-8 驗證]
     G --> H[COM3 顯示或記錄]
 ~~~
 
@@ -45,15 +47,15 @@ Windows、VS Code、PlatformIO Core 6.2.0、Espressif32 7.1.3、Arduino-ESP32 2.
 .\tools\build.ps1
 ~~~
 
-build.ps1 會分別執行 pio run -d VLC_TX 和 pio run -d VLC_RX，兩端皆須 SUCCESS。若目前終端機無法執行腳本，可直接在 PlatformIO 各按一次 Build。遇到 WinError 623 時先依 [進度](PROJECT_STATUS.md) 檢查編譯器啟動狀態。
+build.ps1 測試兩端的 manchester 與 nrz 共四個組合。PlatformIO 的預設 Build 僅編譯 manchester。遇到 WinError 623 時先依 [進度](PROJECT_STATUS.md) 檢查編譯器啟動狀態。
 
 ## TX 與 RX 操作
 
-確認視窗標題為 Phase 3 封包通訊。依照[實機驗證單](docs/experiments/驗證.md)分別編譯與上傳，再打開 COM3 和 COM4。COM4 每行輸入 1 至 32 個可列印 ASCII 字元，按 Enter 組成一包。等待 TX_PACKET=DONE 才送下一行。COM3 通過檢查才會輸出 RX_PACKET=OK、序號、長度與文字。
+確認視窗標題為 Phase 4 光學編碼比較。依照[實機驗證單](docs/experiments/驗證.md)分別編譯與上傳，再打開 COM3 和 COM4。COM4 每行輸入 1 至 32 個可列印 ASCII 字元，按 Enter 組成一包。等待 TX_PACKET=DONE 才送下一行。COM3 通過檢查才會輸出 RX_PACKET=OK、序號、長度與文字。
 
 ## 通訊格式及演算法
 
-每個位元組使用亮起始位、八個資料位（最高位先）與暗停止位，500 ms/位元。沿用 20 點滑動平均、3900 與 4000 雙門檻，以及獨立的字元中央取樣。封包格式如下。
+每個位元組使用起始位 1、八個資料位（最高位先）與停止位 0，500 ms/位元。NRZ 以亮表示 1、暗表示 0。Manchester 每半位 250 ms，0 亮轉暗，1 暗轉亮。兩種模式沿用 20 點滑動平均、3900 與 4000 雙門檻。封包格式如下。
 
 ~~~text
 55 55 | D3 91 | 01 | SEQ | LEN | PAYLOAD | CRC-8
@@ -67,14 +69,15 @@ build.ps1 會分別執行 pio run -d VLC_TX 和 pio run -d VLC_RX，兩端皆須
 
 ![原始切換事件](experiments/charts/phase2_1.png)
 
-主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。下一步實測 Phase 3 的同步、CRC 與受干擾後的復原能力。之後比較 Manchester、示範 XOR、Hamming (7,4)、FreeRTOS 任務配置與自適應門檻。單向鏈路無法自行回傳錯誤率。
+主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。下一步用相同條件實測兩種編碼的封包接收與受干擾後的復原能力。後續規劃示範 XOR、Hamming (7,4)、FreeRTOS 任務配置與自適應門檻。單向鏈路無法自行回傳錯誤率。
 
 ## 檔案與版本
 
 |目錄|用途|
 |---|---|
 |VLC_TX、VLC_RX|兩個獨立 PlatformIO 專案|
-|shared/protocol|共用訊框、ADC 處理與同步與 CRC-8 驗證|
+|shared/protocol|共用訊框、ADC 處理、同步與 CRC-8 驗證|
+|shared/encoding|Manchester 編解碼、邊緣追蹤與模式選擇|
 |tests、tools|C++ 測試、序列記錄、離線分析及建置|
 |experiments|原始 CSV、衍生摘要與圖表|
 |docs|報告沿用 Phase 2-2 草稿。[實驗方法](docs/experiments/驗證.md)、[可編輯報告](docs/report/期末報告_階段草稿.docx)、[PDF 草稿](docs/report/期末報告_階段草稿.pdf)|

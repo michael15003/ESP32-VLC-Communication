@@ -1,8 +1,19 @@
 # 專題進度
 
-## Phase 3 封包通訊
+## Phase 4 光學編碼比較
 
-本機分支 phase-3-packets 從 main 的 76e906a 建立。未推送。本版程式、格式說明及測試已完成，詳見 [協定](docs/phase3.md) 和 [實機步驟](docs/experiments/驗證.md)。
+本機分支 phase-4-manchester 從 Phase 3 的 7123e28 建立，未推送。預設 manchester，兩端也可同時改用 nrz。詳見[編碼與模擬結果](docs/phase4.md)及[雙板操作](docs/experiments/驗證.md)。
+
+|驗證項目|結果|
+|---|---|
+|主機測試|C++ 字元、封包、編碼及兩種模式的韌體迴圈測試通過。Python 四項通過。上傳腳本另以模擬指令檢查執行順序與失敗中止。|
+|模擬|合成 ADC、500 ms 時兩模式各正確解出 256/256 個位元組。另完成七種位元時間比較、遺失邊緣、時鐘回捲、錯誤停止位與後續復原測試。|
+|PlatformIO|TX、RX 各兩種模式共四個建置均失敗。Windows 回報 The system cannot execute the specified program，詳見下方編譯診斷。|
+|實體驗證|未燒錄 Phase 4。下一步由 VS Code 先建置及上傳兩端，檢查 A、123、干擾復原，再以 NRZ 重複測試。待補雙端序號、文字與光路條件。|
+
+## 歷史紀錄（Phase 3 封包通訊）
+
+本機分支 phase-3-packets 從 main 的 76e906a 建立。未推送。本版程式、格式說明及測試已完成，詳見 [協定](docs/phase3.md)。以下保留當時的主機驗證紀錄。
 
 |驗證項目|結果|
 |---|---|
@@ -10,7 +21,7 @@
 |CRC 與同步|固定向量、72 處逐一翻位、截斷、非法長度、同步失敗、時鐘回捲、序號回捲及 1000 包亂數資料通過。|
 |離線雙板模擬|含 ADC 雜訊及 1% 時基差。123 通過，第二包注入資料錯誤被捨棄，HELLO ESP32 恢復並回報 GAP。|
 |ESP32 編譯|本次兩個 PlatformIO Build 均在啟動交叉編譯器時失敗。工作區無經驗證的 Phase 3 韌體。|
-|實體驗證|未燒錄、未量測。請以平常成功使用的 VS Code 環境分別 Build，兩端成功才上傳。尚無 Phase 3 實體 PER 或 BER。|
+|實體驗證|使用者回報可運作，尚無可重算的 Phase 3 實體 PER 或 BER。|
 
 ## 歷史紀錄（Phase 2-2）
 
