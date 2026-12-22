@@ -1,6 +1,6 @@
 # 專題進度
 
-Phase 2-2 已看到 TX 發射與 COM3 亮暗切換。COM3 仍顯示 Phase 2-1 格式，請先上傳 VLC_RX 再測字元。下一個可驗收項目是兩板在實際光路還原 A 和 HELLO ESP32，並以未知字串及遮光測試復原。請先閱讀 [實機步驟](docs/experiments/驗證.md)。
+Phase 2-2 已看到 TX 發射與 COM3 亮暗切換。使用者回報更新 RX 後可運作，仍待完整字串紀錄。下一個可驗收項目是兩板在實際光路還原 A 和 HELLO ESP32，並以未知字串及遮光測試復原。請先閱讀 [實機步驟](docs/experiments/驗證.md)。
 
 |項目|狀態與證據|
 |---|---|
@@ -9,11 +9,15 @@ Phase 2-2 已看到 TX 發射與 COM3 亮暗切換。COM3 仍顯示 Phase 2-1 �
 |C++ 主機測試|MinGW g++ 14.2.0，C++11。位序、遲滯邊界、假起始、逾時、停止錯誤與重新同步通過。|
 |離線模擬|256 種位元組、含空白字串、15 組合成雜訊和時基偏差、雙端主迴圈、兩種 CR/LF 設定及佇列上限通過。|
 |Python|專案專用 .venv，沿用本機執行環境的 pandas 與 numpy，另裝 pyserial、matplotlib。兩個 unittest 通過，歷史資料已重算。未開啟實體埠收集新樣本。|
-|PlatformIO TX、RX|先前自動建置兩端皆失敗。後續檢查本工作區已找到 TX 的 firmware.bin，尚未找到 RX 的 firmware.bin。|
+|PlatformIO TX、RX|先前自動建置兩端皆失敗。後續檢查本工作區已找到 TX 的 firmware.bin，目前 TX、RX 均有本機建置產物。|
 |硬體|列舉到兩個 USB-SERIAL CH340，VID/PID 1A86/7523，COM4 位於 1-1，COM3 位於 1-8。實際角色待拔插核對。本助手未燒錄。上拉阻值待量測。|
 |報告與影片|Word、PDF、Markdown 草稿，12 頁 PDF。姓名、學號、遠端連結、實體字元量測與實拍影片待補。|
 |GitHub|已登入的連接器沒有建立儲存庫的工具，未查到同名專案。本機無 gh，內建瀏覽器要求登入。未建立 origin、推送或公開。|
 |後續|Phase 3 至 8 依序進行。CRC、Manchester、Hamming、XOR、自訂 FreeRTOS 任務與自適應判決尚未加入韌體。|
+
+## COM4 文字輸入
+
+TX 的 PlatformIO 監控改為本機回顯及按 Enter 送出。只需重開 TX Monitor。以本機 PlatformIO 過濾器離線驗證 123、HELLO ESP32 及 A，按 Enter 前沒有送出內容。主機回歸測試通過，隔離副本的建置仍受編譯器啟動問題影響，未覆蓋使用者的建置產物。尚待實機確認整行輸入。
 
 ## Phase 2-2 首筆發射紀錄
 
