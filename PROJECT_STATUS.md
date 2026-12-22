@@ -1,6 +1,6 @@
 # 專題進度
 
-目前先完成 Phase 2-2 的主機端驗證。下一個可驗收項目是兩板在實際光路還原 A 和 HELLO ESP32，並以未知字串及遮光測試復原。請先閱讀 [實機步驟](docs/experiments/驗證.md)。
+Phase 2-2 已收到發射端輸出，接收端待確認。下一個可驗收項目是兩板在實際光路還原 A 和 HELLO ESP32，並以未知字串及遮光測試復原。請先閱讀 [實機步驟](docs/experiments/驗證.md)。
 
 |項目|狀態與證據|
 |---|---|
@@ -9,11 +9,15 @@
 |C++ 主機測試|MinGW g++ 14.2.0，C++11。位序、遲滯邊界、假起始、逾時、停止錯誤與重新同步通過。|
 |離線模擬|256 種位元組、含空白字串、15 組合成雜訊和時基偏差、雙端主迴圈、兩種 CR/LF 設定及佇列上限通過。|
 |Python|專案專用 .venv，沿用本機執行環境的 pandas 與 numpy，另裝 pyserial、matplotlib。兩個 unittest 通過，歷史資料已重算。未開啟實體埠收集新樣本。|
-|PlatformIO TX、RX|兩者都在建立 main.cpp.o 時失敗。未產生新版 firmware.bin。|
-|硬體|列舉到兩個 USB-SERIAL CH340，VID/PID 1A86/7523，COM4 位於 1-1，COM3 位於 1-8。實際角色待拔插核對。未燒錄。上拉阻值待量測。|
+|PlatformIO TX、RX|先前自動建置兩端皆失敗。後續檢查本工作區已找到 TX 的 firmware.bin，尚未找到 RX 的 firmware.bin。|
+|硬體|列舉到兩個 USB-SERIAL CH340，VID/PID 1A86/7523，COM4 位於 1-1，COM3 位於 1-8。實際角色待拔插核對。本助手未燒錄。上拉阻值待量測。|
 |報告與影片|Word、PDF、Markdown 草稿，12 頁 PDF。姓名、學號、遠端連結、實體字元量測與實拍影片待補。|
 |GitHub|已登入的連接器沒有建立儲存庫的工具，未查到同名專案。本機無 gh，內建瀏覽器要求登入。未建立 origin、推送或公開。|
 |後續|Phase 3 至 8 依序進行。CRC、Manchester、Hamming、XOR、自訂 FreeRTOS 任務與自適應判決尚未加入韌體。|
+
+## Phase 2-2 首筆發射紀錄
+
+[使用者的 TX 截圖](experiments/raw_data/phase2_2_tx_b_01.png) 和 [逐位元轉錄](experiments/processed_data/phase2_2_tx_b_01.csv) 顯示小寫 b（0x62）送出完成。起始 1、資料 01100010、停止 0。十個位元起點從 18857 至 23357 ms，九個相鄰間隔均為 500 ms。TX_DONE 未附時間。這是 TX 本地排程紀錄，未量測 LED 實際切換。埠號、距離、光照和 RX 結果均未出現在截圖中。暫不計算錯誤率。
 
 ## 編譯診斷
 
