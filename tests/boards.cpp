@@ -1,6 +1,7 @@
 #include <Arduino.h>
-#include <protocol/Ascii.h>
+#include <protocol/Packet.h>
 #include <cassert>
+#include <random>
 
 namespace transmitter {
 MockPort Serial;
@@ -26,38 +27,53 @@ int analogRead(int pin) {
 #include "../VLC_RX/src/main.cpp"
 }
 
+// 將模擬時間映射成兩板不同的時鐘，接收器只取得合成 ADC。
+static uint32_t t = 0;
+static std::mt19937 rng(792);
+void simulate(unsigned duration, int flipBit = -1) {
+    for (unsigned j = 0; j < duration; ++j, ++t) {
+        transmitter::clockMs = t;
+        transmitter::loop();
+        bool on = transmitter::led;
+        if (flipBit >= 0 && j / vlc::bitMs == unsigned(flipBit)) on = !on;
+        detector::clockMs = 7331 + t * 101 / 100;
+        int raw = (on ? 3839 : 4095) + int(rng()%81) - 40;
+        detector::lightAdc = raw > 4095 ? 4095 : raw;
+        detector::loop();
+    }
+}
+
 int main() {
     transmitter::setup();
     detector::setup();
-    transmitter::Serial.input = "A\r\nHELLO ESP32\n";
-#ifdef VLC_RAW_ASCII
-    const uint32_t end = 77000;
-#else
-    const uint32_t end = 62000;
-#endif
-    for (uint32_t t = 0; t < end; ++t) {
-        transmitter::clockMs = t;
-        transmitter::loop();
-        detector::clockMs = 7331 + t * 101 / 100;
-        detector::lightAdc = transmitter::led ? 3839 : 4095;
-        detector::loop();
-    }
-    const auto& log = detector::Serial.output;
-    assert(log.find("RX_ERR=") == std::string::npos);
-    assert(log.find("RX_OK=0x41 ") != std::string::npos);
-#ifdef VLC_RAW_ASCII
-    assert(log.find("RX_OK=0x0D ") != std::string::npos);
-    assert(log.find("RX_OK=0x0A ") != std::string::npos);
-    assert(log.find("text=A..HELLO ESP32.\n") != std::string::npos);
-#else
-    assert(log.find("text=AHELLO ESP32\n") != std::string::npos);
-#endif
+    auto& input = transmitter::Serial.input;
+    auto& output = transmitter::Serial.output;
+    auto& rx = detector::Serial.output;
+    simulate(1200);
+    input = "\r\n" + std::string(33, 'X') + "\n";
+    simulate(100);
+    assert(!transmitter::busy && output.find("DROP=") != std::string::npos);
+    input = "123";
+    simulate(200);
     assert(!transmitter::busy && !transmitter::led);
-    transmitter::Serial.input.assign(150, 'x');
-    for (int n=0; n<12; ++n) {
-        transmitter::clockMs++;
-        transmitter::loop();
-    }
-    assert(transmitter::Serial.output.find("DROP=") != std::string::npos);
-    std::puts("PASS: two firmware loops, input, optical model, clock offset, queue limit");
+    input = "\r\n";
+    simulate(2000);
+    input = "BUSY\n";
+    simulate(52000);
+    assert(rx.find("text=") == std::string::npos);
+    simulate(4000);
+    assert(rx.find("RX_PACKET=OK seq=0 len=3 crc=PASS order=FIRST") != std::string::npos);
+    assert(rx.find("text=123\n") != std::string::npos);
+    assert(!transmitter::busy && !transmitter::led);
+    input = "B\n";
+    simulate(48000, 7*10+8);
+    assert(rx.find("RX_PACKET=CRC crc=FAIL") != std::string::npos);
+    assert(rx.find("text=", rx.find("text=123")+1) == std::string::npos);
+    input = "HELLO ESP32\r\n";
+    simulate(98000);
+    assert(rx.find("RX_PACKET=OK seq=2 len=11 crc=PASS order=GAP") != std::string::npos);
+    assert(rx.find("text=HELLO ESP32\n") != std::string::npos);
+    assert(rx.find("RX_ERR=") == std::string::npos);
+    assert(!transmitter::busy && !transmitter::led);
+    std::puts("PASS: TX/RX loops, line mode, ADC noise, 1% clock offset, CRC rejection and recovery");
 }

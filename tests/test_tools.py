@@ -8,6 +8,16 @@ from tools.analyze_results import capture, root
 
 
 class Logs(unittest.TestCase):
+    def test_packets(self):
+        ok = decode("RX_PACKET=OK seq=2 len=3 crc=PASS order=GAP t=778 text=seq=5")
+        self.assertEqual([ok[k] for k in ("packet_status", "sequence", "payload_len",
+                                          "crc", "sequence_order", "device_ms")],
+                         ["OK", "2", "3", "PASS", "GAP", "778"])
+        bad = decode("RX_PACKET=CRC crc=FAIL t=781")
+        self.assertEqual(bad["crc"], "FAIL")
+        self.assertNotIn("sequence", bad)
+        self.assertEqual(decode("TX_PACKET=DONE seq=2 t=782")["packet_status"], "DONE")
+
     def test_events(self):
         event = decode("RX_OK=0x41 duration=4750 text=A TX=1")
         self.assertEqual(event["byte_hex"], "0x41")

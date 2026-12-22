@@ -1,18 +1,44 @@
 #include <Arduino.h>
-#include <protocol/Ascii.h>
+#include <protocol/Packet.h>
 
 constexpr int photoPin = 34;
 vlc::Filter filter;
 vlc::Receiver receiver;
-char text[65] = {};
-unsigned used = 0;
-uint32_t lastByte = 0, previous = 0, lastReport = 0;
+vlc::Parser parser;
+vlc::SequenceTracker tracker;
+uint32_t previous = 0, lastReport = 0;
 
 void setup() {
     Serial.begin(115200);
     pinMode(photoPin, INPUT);
     analogReadResolution(12);
-    Serial.println("RX READY | 等待光訊號");
+    Serial.println("RX READY P3 | 等待光學前導碼");
+}
+
+void report(vlc::Result result, uint32_t now) {
+    using vlc::Result;
+    if (result == Result::none) return;
+    if (result == Result::complete) {
+        const vlc::Order order = tracker.accept(parser.seq);
+        const char* status = order == vlc::Order::gap ? "GAP" :
+                             order == vlc::Order::repeat ? "REPEAT" :
+                             order == vlc::Order::first ? "FIRST" : "NEXT";
+        char text[vlc::maxPayload + 1] = {};
+        for (unsigned i = 0; i < parser.len; ++i) {
+            const uint8_t c = parser.data[i];
+            text[i] = (c >= 32 && c <= 126) ? char(c) : '.';
+        }
+        Serial.printf("RX_PACKET=OK seq=%u len=%u crc=PASS order=%s t=%lu text=%s\n",
+                      unsigned(parser.seq), unsigned(parser.len), status,
+                      (unsigned long)now, text);
+        return;
+    }
+    const char* reason = result == Result::badSync ? "SYNC" :
+                         result == Result::badVersion ? "VERSION" :
+                         result == Result::badLength ? "LENGTH" :
+                         result == Result::badCrc ? "CRC" : "TIMEOUT";
+    Serial.printf("RX_PACKET=%s crc=%s t=%lu\n", reason,
+                  result == Result::badCrc ? "FAIL" : "NA", (unsigned long)now);
 }
 
 void loop() {
@@ -23,6 +49,7 @@ void loop() {
     }
     if (now - previous > 100) filter = vlc::Filter();
     previous = now;
+    report(parser.tick(now), now);
     const uint16_t raw = analogRead(photoPin);
     const int bit = filter.push(raw);
     const vlc::Event event = receiver.feed(now, bit);
@@ -41,15 +68,9 @@ void loop() {
                       maxAdc, (unsigned long)now);
     }
     if (event == vlc::Event::complete) {
-        const uint8_t c = receiver.value;
-        if (used == sizeof(text) - 1 || now - lastByte > 6500) used = 0;
-        lastByte = now;
-        text[used++] = (c >= 32 && c <= 126) ? char(c) : '.';
-        text[used] = 0;
-        Serial.printf("RX_OK=0x%02X duration=%lu text=%s\n", unsigned(c),
-                      (unsigned long)receiver.elapsed, text);
+        report(parser.feed(receiver.value, now), now);
     } else if (event != vlc::Event::none && event != vlc::Event::sample) {
-        used = 0;
+        parser.reset();
         const char* reason = event == vlc::Event::falseStart ? "START" :
                              event == vlc::Event::badStop ? "STOP" : "TIMEOUT";
         Serial.printf("RX_ERR=%s duration=%lu\n", reason, (unsigned long)receiver.elapsed);

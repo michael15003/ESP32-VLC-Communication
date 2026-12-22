@@ -2,7 +2,9 @@
 
 ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryption and Error Correction
 
-**Phase 2-2**　已完成 ASCII 程式與主機測試。Windows 啟動 Xtensa 編譯器時出現 WinError 623，尚無可上傳的新韌體。詳見 [進度](PROJECT_STATUS.md) 與 [實機驗證單](docs/experiments/驗證.md)。
+**Phase 3　單向封包通訊**　[協定與測試向量](docs/phase3.md)　[實機驗證](docs/experiments/驗證.md)　[目前進度](PROJECT_STATUS.md)
+
+本機分支 phase-3-packets 的主機測試已通過。此環境未能完成 ESP32 編譯，尚未燒錄或實測。原本的 main 工作區仍可獨立使用 Phase 2-2。兩板請使用相同版本。
 
 ## 研究動機與功能
 
@@ -10,12 +12,12 @@ ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryptio
 
 ~~~mermaid
 flowchart LR
-    A[COM4 文字] --> B[TX 輸入佇列]
+    A[COM4 文字] --> B[逐行組包與 CRC-8]
     B --> C[GPIO18 紅光 LED]
     C -->|單向光路| D[ST-1CL5]
     D --> E[GPIO34 ADC]
     E --> F[滑動平均與遲滯]
-    F --> G[接收狀態機]
+    F --> G[同步與 CRC-8 驗證]
     G --> H[COM3 顯示或記錄]
 ~~~
 
@@ -34,7 +36,7 @@ flowchart LR
 
 Windows、VS Code、PlatformIO Core 6.2.0、Espressif32 7.1.3、Arduino-ESP32 2.0.17、esp32dev、115200 鮑。兩側原始 lib 目錄只有說明檔，沒有額外函式庫相依。新專案透過相對路徑引用 shared，請保留三個目錄的相對位置。
 
-使用已安裝的 PlatformIO IDE 開啟 VLC.code-workspace，或在本儲存庫根目錄使用 PowerShell。沿用既有工具鏈，不執行全域升級。需要 MinGW g++ 才能跑主機測試。Python 工具可使用本機專案 .venv，重建時以 Python 3.12 執行 python -m venv .venv 後安裝 requirements.txt。
+使用已安裝的 PlatformIO IDE 開啟 VLC.code-workspace，或在本儲存庫根目錄使用 PowerShell。沿用既有工具鏈，不執行全域升級。需要 MinGW g++ 才能跑主機測試。此工作目錄不含舊版的 .venv。Python 工具首次使用時以 Python 3.12 執行 python -m venv .venv 後安裝 requirements.txt。
 
 ~~~powershell
 .\tests\run.ps1
@@ -47,43 +49,17 @@ build.ps1 會分別執行 pio run -d VLC_TX 和 pio run -d VLC_RX，兩端皆須
 
 ## TX 與 RX 操作
 
-確認兩個 COM 埠實際接線與編譯結果後，依 [驗證單](docs/experiments/驗證.md) 上傳。COM3 開啟 RX 監看，確認熄燈為 0，再從 COM4 輸入 A 後按 Enter。約 5 秒後預期收到 0x41。稍停後輸入 HELLO ESP32 並按 Enter，預留約 55 秒。最後用接收端無從預知的字串盲測。
-
-- VLC_TX 的 PlatformIO Monitor 會顯示輸入文字，按 Enter 才送出整行。重開 COM4 監控即可套用設定，無須重新燒錄。輸入 123 後按 Enter，三個字元依序傳輸約 15 秒。其他終端機若未設定整行傳送，仍會逐鍵送出。
-- TX 開機先熄燈 1 秒，不自動送預設答案。一般 Serial 輸入限制為 7 位元 ASCII，CR 與 LF 視為終端換行而略過。若需傳送 CR、LF，可在 TX 的 build_flags 末尾加上 -DVLC_RAW_ASCII 後重新建置，這時終端機自動附加的換行也會送出。佇列可等候 128 筆，超量或非 ASCII 以 DROP 回報。
-- RX 以十六進位顯示每筆結果。可列印文字累積到 64 字元，控制碼顯示為句點。相鄰成功事件超過 6.5 秒、顯示區滿或格式錯誤時重新累積。這只是顯示分段，沒有透過輸入端傳遞文字邊界。
-- 一個 COM 埠同時只能有一個讀取端。串列記錄程式不寫入板子。原始資料皆供事後分析。
+確認視窗標題為 Phase 3 封包通訊。依照[實機驗證單](docs/experiments/驗證.md)分別編譯與上傳，再打開 COM3 和 COM4。COM4 每行輸入 1 至 32 個可列印 ASCII 字元，按 Enter 組成一包。等待 TX_PACKET=DONE 才送下一行。COM3 通過檢查才會輸出 RX_PACKET=OK、序號、長度與文字。
 
 ## 通訊格式及演算法
 
-本版的單位是字元訊框，尚未加入封包層。LED 亮為 1、暗為 0，每位元 500 ms。標稱 2 bit/s，每字元共 5 秒。
+每個位元組使用亮起始位、八個資料位（最高位先）與暗停止位，500 ms/位元。沿用 20 點滑動平均、3900 與 4000 雙門檻，以及獨立的字元中央取樣。封包格式如下。
 
-|順序|位元數|內容|相對判定起點的取樣時間|
-|---|---:|---|---|
-|待機|不定|0，需曾連續判暗至少 100 ms|等候轉亮|
-|起始|1|1|250 ms|
-|資料|8|D7 至 D0，MSB first|750 至 4250 ms，每 500 ms 一次|
-|停止|1|0，可緊接下一個字元|4750 ms|
-
-![大寫 A 的波形與取樣點](docs/report/frame.png)
-
-每 5 ms 讀一次 ADC。20 筆滑動平均低於 3900 判為亮，高於 4000 判為暗，含邊界的中間區間維持前態。亮暗判決共用同一濾波器。中央取樣是相對濾波後起始邊緣的排程，物理響應及濾波延遲待量測。
-
-~~~mermaid
-stateDiagram-v2
-    [*] --> 等待暗態
-    等待暗態 --> 起始確認: 暗態足夠後轉亮
-    起始確認 --> 讀取資料: 中央為亮
-    讀取資料 --> 檢查停止: 收滿八位元
-    檢查停止 --> 輸出字元: 暗
-    輸出字元 --> 等待暗態
-    起始確認 --> 捨棄: 假起始或逾時
-    讀取資料 --> 捨棄: 逾時
-    檢查停止 --> 捨棄: 亮或逾時
-    捨棄 --> 等待暗態
+~~~text
+55 55 | D3 91 | 01 | SEQ | LEN | PAYLOAD | CRC-8
 ~~~
 
-超過預定時間 125 ms 即逾時。RX_OK 只表示格式通過。錯誤光位元仍可能產生合法字元，持續暗態也可能讓整個字元消失。
+接收器逐步檢查同步字、版本、長度、負載與 CRC。CRC-8 多項式 0x07，初始值 0x00，涵蓋版本至負載。每包額外 8 個位元組，傳送 A 約需 45 秒，123 約需 55 秒。詳見[完整欄位、狀態機與錯誤處理](docs/phase3.md)。
 
 ## 實驗結果與限制
 
@@ -91,17 +67,17 @@ stateDiagram-v2
 
 ![原始切換事件](experiments/charts/phase2_1.png)
 
-主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。下一步先做 ASCII 實機盲測，再依序加入前導碼、同步字、版本、序號、長度、負載與 CRC-8。之後比較 Manchester、示範 XOR、Hamming (7,4)、FreeRTOS 任務配置與自適應門檻。單向鏈路無法自行回傳錯誤率。
+主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。下一步實測 Phase 3 的同步、CRC 與受干擾後的復原能力。之後比較 Manchester、示範 XOR、Hamming (7,4)、FreeRTOS 任務配置與自適應門檻。單向鏈路無法自行回傳錯誤率。
 
 ## 檔案與版本
 
 |目錄|用途|
 |---|---|
 |VLC_TX、VLC_RX|兩個獨立 PlatformIO 專案|
-|shared/protocol|共用訊框、ADC 處理與接收狀態機|
+|shared/protocol|共用訊框、ADC 處理與同步與 CRC-8 驗證|
 |tests、tools|C++ 測試、序列記錄、離線分析及建置|
 |experiments|原始 CSV、衍生摘要與圖表|
-|docs|[實驗方法](docs/experiments/驗證.md)、[可編輯報告](docs/report/期末報告_階段草稿.docx)、[PDF 草稿](docs/report/期末報告_階段草稿.pdf)|
+|docs|報告沿用 Phase 2-2 草稿。[實驗方法](docs/experiments/驗證.md)、[可編輯報告](docs/report/期末報告_階段草稿.docx)、[PDF 草稿](docs/report/期末報告_階段草稿.pdf)|
 |demo|[影片位置與分鏡](demo/README.md)，待實拍|
 
 原始碼來自同機 PlatformIO Projects 下的 VLX_TX 與 VLX_RX。需要回看時可執行 git worktree add --detach ../VLC-baseline phase-2-1-baseline，另開資料夾，不會覆蓋目前工作。

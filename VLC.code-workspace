@@ -3,5 +3,8 @@
     { "path": "VLC_TX" },
     { "path": "VLC_RX" },
     { "path": "shared" }
-  ]
+  ],
+  "settings": {
+    "window.title": "Phase 3 封包通訊 — ${activeEditorShort} — ${appName}"
+  }
 }
