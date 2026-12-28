@@ -60,22 +60,41 @@ int main() {
     input = "\r\n";
     simulate(2000);
     input = "BUSY\n";
-    simulate(52000);
+    simulate(72000);
     assert(rx.find("text=") == std::string::npos);
     simulate(4000);
     assert(rx.find("RX_PACKET=OK seq=0 len=3 crc=PASS order=FIRST") != std::string::npos);
-    assert(rx.find("text=123\n") != std::string::npos);
     assert(!transmitter::busy && !transmitter::led);
-    input = "B\n";
-    simulate(48000, 7*10+8);
-    assert(rx.find("RX_PACKET=CRC crc=FAIL") != std::string::npos);
-    assert(rx.find("text=", rx.find("text=123")+1) == std::string::npos);
-    input = "HELLO ESP32\r\n";
-    simulate(98000);
-    assert(rx.find("RX_PACKET=OK seq=2 len=11 crc=PASS order=GAP") != std::string::npos);
-    assert(rx.find("text=HELLO ESP32\n") != std::string::npos);
+    assert(rx.find("fec=1 xor=1 corrected=0 text=123") != std::string::npos);
+    // 多留三秒暗態，包含前包結束後的必要間隔。
+    simulate(3000);
+    auto send = [&](const std::string& line, unsigned ms, int flip = -1) {
+        const auto before = rx.size();
+        input = line + "\r\n";
+        simulate(ms + 3000, flip);
+        assert(!transmitter::busy && !transmitter::led);
+        return rx.substr(before);
+    };
+    auto fixed = send("!fix A", 55000);
+    assert(output.find("fec=1 xor=1 inject=1 first=0x1B bytes=11") != std::string::npos);
+    assert(fixed.find("crc=PASS order=NEXT") != std::string::npos);
+    assert(fixed.find("corrected=1 text=A\n") != std::string::npos);
+    auto raw = send("!raw A", 45000);
+    assert(raw.find("RX_PACKET=CRC crc=FAIL") != std::string::npos);
+    assert(raw.find("fec=0 xor=1 corrected=0") != std::string::npos);
+    assert(raw.find("text=") == std::string::npos);
+    auto bad = send("!two A", 55000);
+    assert(bad.find("RX_PACKET=CRC crc=FAIL") != std::string::npos);
+    assert(bad.find("text=") == std::string::npos);
+    auto recovered = send("HELLO ESP32", 155000);
+    assert(recovered.find("RX_PACKET=OK seq=4 len=11 crc=PASS order=GAP") != std::string::npos);
+    assert(recovered.find("corrected=0 text=HELLO ESP32\n") != std::string::npos);
+    // 另外直接在合成光路翻轉一個資料位，獨立於韌體內建注入。
+    assert(send("B", 55000, 7*10+6).find("corrected=1 text=B\n") != std::string::npos);
+    assert(send("!off A", 45000).find("fec=0 xor=1 corrected=0 text=A\n") != std::string::npos);
+    assert(send("!plain A", 55000).find("fec=1 xor=0 corrected=0 text=A\n") != std::string::npos);
+    assert(send("!!fix A", 105000).find("corrected=0 text=!fix A\n") != std::string::npos);
     assert(rx.find("RX_ERR=") == std::string::npos);
-    assert(!transmitter::busy && !transmitter::led);
     std::puts(vlc::lineName);
-    std::puts("PASS: TX/RX loops, line mode, ADC noise, 1% clock offset, CRC rejection and recovery");
+    std::puts("PASS: TX/RX loops, ADC noise, 1% offset, correction on/off, CRC drop, recovery, XOR");
 }

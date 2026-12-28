@@ -8,6 +8,15 @@ from tools.analyze_results import capture, root
 
 
 class Logs(unittest.TestCase):
+    def test_protection(self):
+        tx = decode("TX_PACKET=START fec=1 xor=1 inject=1 first=0x1B bytes=11")
+        self.assertEqual([tx[k] for k in ("fec", "xor_enabled", "injected_bits",
+                                          "transformed_first", "wire_bytes")],
+                         ["1", "1", "1", "0x1B", "11"])
+        rx = decode("RX_PACKET=OK crc=PASS corrected=1 text=corrected=9")
+        self.assertEqual(rx["corrected_bits"], "1")
+        self.assertEqual(decode("RX_PACKET=CRC crc=FAIL corrected=0")["corrected_bits"], "0")
+
     def test_line_code(self):
         tx = decode("TX=1 i=0 mode=MANCHESTER half=0 led=0")
         self.assertEqual((tx["mode"], tx["half"], tx["led"]), ("MANCHESTER", "0", "0"))

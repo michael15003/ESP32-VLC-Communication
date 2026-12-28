@@ -6,12 +6,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 import serial
 
-fields = "timestamp port device_ms index adc_raw adc_avg adc_min adc_max threshold tx_bit rx_bit sequence crc corrected_bits packet_status duration_ms distance_cm bit_rate ambient byte_hex payload_len sequence_order byte_offset mode half led light phase_ms message".split()
+fields = "timestamp port device_ms index adc_raw adc_avg adc_min adc_max threshold tx_bit rx_bit sequence crc corrected_bits packet_status duration_ms distance_cm bit_rate ambient byte_hex payload_len sequence_order byte_offset mode half led light phase_ms fec xor_enabled injected_bits transformed_first wire_bytes message".split()
 mapping = dict(t="device_ms", i="index", raw="adc_raw", avg="adc_avg", min="adc_min",
                max="adc_max", TX="tx_bit", RX="rx_bit", duration="duration_ms",
                byte="byte_hex", RX_OK="byte_hex", TX_DONE="byte_hex",
                seq="sequence", crc="crc", order="sequence_order", len="payload_len",
                mode="mode", half="half", led="led", light="light", phase_ms="phase_ms",
+               fec="fec", xor="xor_enabled", inject="injected_bits", corrected="corrected_bits",
+               first="transformed_first", bytes="wire_bytes",
                offset="byte_offset", TX_PACKET="packet_status", RX_PACKET="packet_status")
 
 

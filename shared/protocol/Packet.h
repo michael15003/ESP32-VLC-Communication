@@ -1,9 +1,10 @@
 #pragma once
 #include <stdint.h>
 #include "Ascii.h"
+#include "../encoding/Protection.h"
 
 namespace vlc {
-constexpr uint8_t preamble = 0x55, syncA = 0xD3, syncB = 0x91, version = 1;
+constexpr uint8_t preamble = 0x55, syncA = 0xD3, syncB = 0x91;
 constexpr uint8_t maxPayload = 32, overhead = 8;
 constexpr uint32_t byteMs = frameBits * bitMs;
 constexpr uint32_t interByteTimeout = byteMs + 1500;
@@ -25,31 +26,52 @@ inline uint8_t crc8(const uint8_t* data, unsigned size) {
 }
 
 struct Frame {
-    uint8_t bytes[maxPayload + overhead] = {};
+    uint8_t bytes[7 + 2 * (maxPayload + 1)] = {};
     unsigned size = 0;
+    Options options;
+
+    void appendBody(uint8_t b) {
+        if (options.fec) {
+            bytes[size++] = hammingEncode(b >> 4);
+            bytes[size++] = hammingEncode(b & 15);
+        } else bytes[size++] = b;
+    }
+
     bool encode(uint8_t seq, const uint8_t* data, unsigned len) {
         size = 0;
         if (!data || len == 0 || len > maxPayload) return false;
         bytes[0] = bytes[1] = preamble;
         bytes[2] = syncA;
         bytes[3] = syncB;
-        bytes[4] = version;
+        bytes[4] = options.flags();
         bytes[5] = seq;
         bytes[6] = uint8_t(len);
-        for (unsigned i = 0; i < len; ++i) bytes[7 + i] = data[i];
-        bytes[7 + len] = crc8(bytes + 4, 3 + len);
-        size = overhead + len;
+        size = 7;
+        uint8_t crc = crc8(bytes + 4, 3);
+        for (unsigned i = 0; i < len; ++i) {
+            const uint8_t b = options.transform(data[i]);
+            crc = updateCrc(crc, b);
+            appendBody(b);
+        }
+        if (enableCrc) appendBody(crc);
         return true;
     }
 };
 
-enum class Result { none, complete, badSync, badVersion, badLength, badCrc, timeout };
+enum class Result { none, complete, badSync, badVersion, badLength, badPadding, badCrc, timeout };
 enum class State { idle, preamble2, syncFirst, syncSecond, header, sequence, length, payload, check };
 
 class Parser {
     State state = State::idle;
     uint32_t last = 0;
     uint8_t received = 0, crc = 0;
+    bool haveHigh = false;
+    uint8_t highNibble = 0;
+    Result finish() {
+        reset();
+        for (unsigned i = 0; i < len; ++i) data[i] = options.transform(data[i]);
+        return Result::complete;
+    }
     Result reject(Result why, uint8_t b) {
         // 失敗位元組也可能是下一個前導碼的第一個位元組。
         state = b == preamble ? State::preamble2 : State::idle;
@@ -57,6 +79,8 @@ class Parser {
     }
 public:
     // 只有 complete 事件允許上層使用本次資料。
+    Options options;
+    unsigned corrected = 0;
     uint8_t seq = 0, len = 0;
     uint8_t data[maxPayload] = {};
     void reset() { state = State::idle; }
@@ -70,6 +94,18 @@ public:
     Result feed(uint8_t b, uint32_t now) {
         const Result expired = tick(now);
         last = now;
+        // 以線上的位元組更新逾時，每兩個碼字才交給封包狀態機一次。
+        if ((state == State::payload || state == State::check) && options.fec) {
+            if (b & 0x80) return reject(Result::badPadding, b);
+            const uint8_t nibble = hammingDecode(b, corrected);
+            if (!haveHigh) {
+                highNibble = nibble;
+                haveHigh = true;
+                return Result::none;
+            }
+            b = uint8_t((highNibble << 4) | nibble);
+            haveHigh = false;
+        }
         switch (state) {
         case State::idle:
             if (b == preamble) state = State::preamble2;
@@ -85,10 +121,14 @@ public:
             break;
         case State::syncSecond:
             if (b != syncB) return reject(Result::badSync, b);
+            corrected = 0;
+            haveHigh = false;
             state = State::header;
             break;
         case State::header:
-            if (b != version) return reject(Result::badVersion, b);
+            options.fec = (b & 1) != 0;
+            options.useXor = (b & 2) != 0;
+            if (b != options.flags()) return reject(Result::badVersion, b);
             crc = updateCrc(0, b);
             state = State::sequence;
             break;
@@ -107,11 +147,15 @@ public:
         case State::payload:
             data[received++] = b;
             crc = updateCrc(crc, b);
-            if (received == len) state = State::check;
+            if (received == len) {
+                if (!enableCrc) return finish();
+                state = State::check;
+            }
             break;
         case State::check:
+            if (b == crc) return finish();
             reset();
-            return b == crc ? Result::complete : Result::badCrc;
+            return Result::badCrc;
         }
         return Result::none;
     }

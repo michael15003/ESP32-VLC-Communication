@@ -1,10 +1,11 @@
 ﻿$ErrorActionPreference = "Stop"
 Push-Location "$PSScriptRoot/.."
 try {
-    foreach ($test in 'ascii','packets','linecode','boards','boards_nrz') {
+    foreach ($test in 'ascii','packets','protection','crc_off','linecode','boards','boards_nrz') {
         $binary = Join-Path $env:TEMP ("vlc-" + [guid]::NewGuid().ToString() + ".exe")
         $source = "tests/$test.cpp"
         $flags = @()
+        if ($test -eq 'crc_off') { $flags = @('-DVLC_CRC=0') }
         if ($test -eq 'boards_nrz') {
             $source = "tests/boards.cpp"
             $flags = @('-DVLC_MANCHESTER=0')

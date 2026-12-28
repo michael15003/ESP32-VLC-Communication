@@ -24,12 +24,13 @@ void validPacket(Parser& parser, const Frame& frame) {
 int main() {
     assert(crc8(reinterpret_cast<const uint8_t*>("123456789"), 9) == 0xF4);
     Frame frame;
+    frame.options.fec = frame.options.useXor = false;
     uint8_t data[maxPayload] = {'A'};
     assert(!frame.encode(0, data, 0));
     assert(!frame.encode(0, data, maxPayload + 1));
     assert(!frame.encode(0, nullptr, 1));
     assert(frame.encode(0, data, 1));
-    const uint8_t expected[] = {0x55,0x55,0xd3,0x91,1,0,1,0x41,0xc3};
+    const uint8_t expected[] = {0x55,0x55,0xd3,0x91,0x24,0,1,0x41,0x43};
     assert(frame.size == sizeof expected && !std::memcmp(expected,frame.bytes,sizeof expected));
     Parser parser;
     validPacket(parser, frame); // 同時跨越 32 位元時鐘回捲

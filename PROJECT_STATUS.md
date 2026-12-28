@@ -1,8 +1,19 @@
 # 專題進度
 
-## Phase 4 光學編碼比較
+## Phase 5 資料轉換與錯誤修正
 
-本機分支 phase-4-manchester 從 Phase 3 的 7123e28 建立，未推送。預設 manchester，兩端也可同時改用 nrz。詳見[編碼與模擬結果](docs/phase4.md)及[雙板操作](docs/experiments/驗證.md)。
+本機分支 phase-5-hamming 從 a589f25 建立，未推送。參見[封包格式、注入指令與限制](docs/phase5.md)和[雙板驗證](docs/experiments/驗證.md)。Phase 4 以 phase-4-user-tested 保留。
+
+|驗證項目|結果|
+|---|---|
+|主機測試|七個 C++ 測試程式、五項 Python 測試通過。涵蓋 112 種單碼字錯位、最大封包 462 種單一錯位、CRC 開關、錯誤注入、截斷、1000 包隨機保護測試。|
+|雙板模擬|Manchester 與 NRZ 均通過。最初測試腳本在 123 傳送僅兩秒時即檢查完整封包，已恢復忙碌與傳輸時間檢查，兩種模式重新測試通過。|
+|ESP32 編譯|PlatformIO 兩端各兩種模式均在啟動工具鏈失敗。單獨執行 Xtensa g++ --version 仍報 Windows 系統 DLL 重新定位不正確。沒有調整全域環境。|
+|實體驗證|未燒錄 Phase 5。下一步在使用者平常可建置的 VS Code 先測 A、!fix A、!raw A、Z，待補 TX 與 RX 配對紀錄。|
+
+## 歷史紀錄（Phase 4 光學編碼比較）
+
+本機分支 phase-4-manchester 從 Phase 3 的 7123e28 建立，未推送。預設 manchester，兩端也可同時改用 nrz。詳見[編碼與模擬結果](docs/phase4.md)。
 
 |驗證項目|結果|
 |---|---|

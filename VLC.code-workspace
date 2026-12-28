@@ -5,6 +5,6 @@
     { "path": "shared" }
   ],
   "settings": {
-    "window.title": "Phase 4 光學編碼比較 — ${activeEditorShort} — ${appName}"
+    "window.title": "Phase 5 錯誤修正 — ${activeEditorShort} — ${appName}"
   }
 }

@@ -13,7 +13,7 @@ void setup() {
     Serial.begin(115200);
     pinMode(photoPin, INPUT);
     analogReadResolution(12);
-    Serial.printf("RX READY P4 mode=%s | 等待光學前導碼\n", vlc::lineName);
+    Serial.printf("RX READY P5 mode=%s | 等待光學前導碼\n", vlc::lineName);
 }
 
 void report(vlc::Result result, uint32_t now) {
@@ -29,17 +29,22 @@ void report(vlc::Result result, uint32_t now) {
             const uint8_t c = parser.data[i];
             text[i] = (c >= 32 && c <= 126) ? char(c) : '.';
         }
-        Serial.printf("RX_PACKET=OK seq=%u len=%u crc=PASS order=%s t=%lu mode=%s text=%s\n",
-                      unsigned(parser.seq), unsigned(parser.len), status,
-                      (unsigned long)now, vlc::lineName, text);
+        Serial.printf("RX_PACKET=OK seq=%u len=%u crc=%s order=%s t=%lu mode=%s fec=%u xor=%u corrected=%u text=%s\n",
+                      unsigned(parser.seq), unsigned(parser.len), vlc::enableCrc ? "PASS" : "OFF",
+                      status, (unsigned long)now, vlc::lineName, unsigned(parser.options.fec),
+                      unsigned(parser.options.useXor), parser.corrected, text);
         return;
     }
     const char* reason = result == Result::badSync ? "SYNC" :
                          result == Result::badVersion ? "VERSION" :
                          result == Result::badLength ? "LENGTH" :
+                         result == Result::badPadding ? "PADDING" :
                          result == Result::badCrc ? "CRC" : "TIMEOUT";
-    Serial.printf("RX_PACKET=%s crc=%s t=%lu mode=%s\n", reason,
-                  result == Result::badCrc ? "FAIL" : "NA", (unsigned long)now, vlc::lineName);
+    if (result == Result::badCrc) {
+        Serial.printf("RX_PACKET=CRC crc=FAIL t=%lu mode=%s fec=%u xor=%u corrected=%u\n",
+                      (unsigned long)now, vlc::lineName, unsigned(parser.options.fec),
+                      unsigned(parser.options.useXor), parser.corrected);
+    } else Serial.printf("RX_PACKET=%s crc=NA t=%lu mode=%s\n", reason, (unsigned long)now, vlc::lineName);
 }
 
 void loop() {
