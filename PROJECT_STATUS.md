@@ -9,7 +9,7 @@
 |主機測試|七個 C++ 測試程式、五項 Python 測試通過。涵蓋 112 種單碼字錯位、最大封包 462 種單一錯位、CRC 開關、錯誤注入、截斷、1000 包隨機保護測試。|
 |雙板模擬|Manchester 與 NRZ 均通過。最初測試腳本在 123 傳送僅兩秒時即檢查完整封包，已恢復忙碌與傳輸時間檢查，兩種模式重新測試通過。|
 |ESP32 編譯|PlatformIO 兩端各兩種模式均在啟動工具鏈失敗。單獨執行 Xtensa g++ --version 仍報 Windows 系統 DLL 重新定位不正確。沒有調整全域環境。|
-|實體驗證|未燒錄 Phase 5。下一步在使用者平常可建置的 VS Code 先測 A、!fix A、!raw A、Z，待補 TX 與 RX 配對紀錄。|
+|實體驗證|[單錯測試 fix_01](experiments/processed_data/phase5_fix_01.csv) 通過。使用者確認輸入 !fix A，TX 與 RX 均為 seq=0，RX 顯示 corrected=1、crc=PASS、text=A。下一步測 !raw A、Z，再補普通 A 對照。|
 
 ## 歷史紀錄（Phase 4 光學編碼比較）
 

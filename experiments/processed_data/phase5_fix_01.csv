@@ -1,0 +1,2 @@
+﻿test_id,input_reported,tx_port,rx_port,baud,mode,tx_seq,tx_status,tx_device_ms,rx_seq,rx_status,rx_device_ms,payload_len,crc,sequence_order,fec,xor_enabled,correction_attempts,text,distance_cm,ambient,tx_start_device_ms,source_tx_rx,source_rx
+fix_01,!fix A,COM4,COM3,115200,MANCHESTER,0,DONE,149359,0,OK,136825,1,PASS,FIRST,1,1,1,A,,,,845bf34a,c5c4baa8
