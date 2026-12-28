@@ -1,0 +1,2 @@
+﻿test_id,input_reported,tx_port,rx_port,baud,mode,tx_seq,tx_status,tx_device_ms,rx_seq,rx_status,rx_device_ms,payload_len,crc,sequence_order,fec,xor_enabled,correction_attempts,text,distance_cm,ambient,tx_start_device_ms,source_tx_rx,source_rx
+raw_01,!raw A,COM4,COM3,115200,MANCHESTER,1,DONE,361761,,CRC,349216,,FAIL,,0,1,0,,,,,5b797abf,
