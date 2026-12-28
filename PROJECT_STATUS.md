@@ -9,7 +9,7 @@
 |主機測試|九個 C++ 測試程式、六項 Python 測試通過。四種環境的收發模擬均可維持原協定，另測計時回呼、核心配置、佇列滿、初始化失敗、漏通知、中止與恢復。|
 |標頭與語法|核對 Arduino-ESP32 2.0.17、ESP-IDF 4.4.7 與 1000 Hz 系統節拍。以 PlatformIO 產生的包含路徑、實際 SDK 標頭和 Clang 32 位元語法模式檢查兩端各四種設定。通過語法檢查，SDK 有 section 屬性警告。該檢查沒有產生 Xtensa 機器碼或連結韌體。|
 |ESP32 編譯|本機工作階段的 PlatformIO 八個組合均無法啟動 Xtensa 編譯器。單獨查詢編譯器版本也回報 Windows 系統 DLL 重新定位不正確。原始安裝與全域設定未變更。|
-|實機驗證|使用者雙埠截圖顯示 dual 待機運作，兩端 missed、qfull、logdrop 都為 0。TX 尚無發送時槽間隔，RX 記錄 147320 個間隔，最大絕對誤差 12 µs。後續雙核心 Manchester 收發 A 通過。TX 和 RX 的序號同為 0，RX 顯示 crc=PASS、corrected=0、text=A。接續 seq=1 的 RX 顯示 order=NEXT、corrected=1、crc=PASS、text=A，符合 !fix A 的預期。截圖未含發送指令和 inject 欄位。下一步測 !raw A 和 Z。|
+|實機驗證|使用者雙埠截圖顯示 dual 待機運作，兩端 missed、qfull、logdrop 都為 0。TX 尚無發送時槽間隔，RX 記錄 147320 個間隔，最大絕對誤差 12 µs。後續雙核心 Manchester 收發 A 通過。TX 和 RX 的序號同為 0，RX 顯示 crc=PASS、corrected=0、text=A。接續 seq=1 的 RX 顯示 order=NEXT、corrected=1、crc=PASS、text=A，符合 !fix A 的預期。截圖未含發送指令和 inject 欄位。後續截圖 f85a9d5a 的 TX 累計間隔升至 620，RX 未顯示封包結果。!raw A 的 CRC 結果待核對，接著測 Z。|
 
 ## 歷史紀錄（Phase 5 資料轉換與錯誤修正）
 
