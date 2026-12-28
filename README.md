@@ -4,7 +4,7 @@ ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryptio
 
 **Phase 6　FreeRTOS 整合**　[任務配置和時序](docs/phase6.md)　[實機驗證與指令](docs/experiments/驗證.md)　[進度](PROJECT_STATUS.md)
 
-本機分支 phase-6-freertos 預設使用 dual。Phase 5 保留在 phase-5-hamming，版本為 8bcb3a5。本階段已通過主機端模擬與語法檢查，已確認 dual 雙板待機與 A 單包收發，受控注錯及其他排程的實機比較待驗證。
+本機分支 phase-6-freertos 預設使用 dual。Phase 5 保留在 phase-5-hamming，版本為 8bcb3a5。本階段已通過主機端模擬與語法檢查，已確認 dual 雙板待機與兩包 A 收發，第二包修正一次後通過 CRC。關閉修正的對照和其他排程仍待實測。
 
 ## 研究動機與功能
 
