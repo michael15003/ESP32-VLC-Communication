@@ -1,5 +1,9 @@
 # 變更紀錄
 
+## Phase 6　雙板待機實測
+
+記錄 COM4 定期輸出和 COM3 取樣狀態。待機畫面不包含光路收包測試。
+
 ## Phase 6　FreeRTOS 整合主機測試版
 
 - 建立 dual、single、baseline、nrz 環境，預設雙核心 Manchester。保留 Phase 5 的封包、修正碼、測試指令及接線。
