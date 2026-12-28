@@ -2,14 +2,14 @@
 
 ## Phase 5 資料轉換與錯誤修正
 
-本機分支 phase-5-hamming 從 a589f25 建立，未推送。參見[封包格式、注入指令與限制](docs/phase5.md)和[雙板驗證](docs/experiments/驗證.md)。Phase 4 以 phase-4-user-tested 保留。
+分支 phase-5-hamming 從 a589f25 建立。參見[封包格式、注入指令與限制](docs/phase5.md)和[雙板驗證](docs/experiments/驗證.md)。Phase 4 以 phase-4-user-tested 保留。
 
 |驗證項目|結果|
 |---|---|
 |主機測試|七個 C++ 測試程式、五項 Python 測試通過。涵蓋 112 種單碼字錯位、最大封包 462 種單一錯位、CRC 開關、錯誤注入、截斷、1000 包隨機保護測試。|
 |雙板模擬|Manchester 與 NRZ 均通過。最初測試腳本在 123 傳送僅兩秒時即檢查完整封包，已恢復忙碌與傳輸時間檢查，兩種模式重新測試通過。|
 |ESP32 編譯|PlatformIO 兩端各兩種模式均在啟動工具鏈失敗。單獨執行 Xtensa g++ --version 仍報 Windows 系統 DLL 重新定位不正確。沒有調整全域環境。|
-|實體驗證|[單錯測試 fix_01](experiments/processed_data/phase5_fix_01.csv) 通過。使用者確認輸入 !fix A，TX 與 RX 均為 seq=0，RX 顯示 corrected=1、crc=PASS、text=A。[關閉修正 raw_01](experiments/processed_data/phase5_raw_01.csv) 也符合預期。TX 完成 seq=1，RX 顯示 fec=0、corrected=0、crc=FAIL，沒有輸出文字。使用者回報已完成 Z 復原測試，尚無該包的截圖或日誌可核對序號、跳號及 CRC。下一步以一般輸入 A 補同字元、無注錯的對照。|
+|實體驗證|[單錯測試 fix_01](experiments/processed_data/phase5_fix_01.csv) 通過。使用者確認輸入 !fix A，TX 與 RX 均為 seq=0，RX 顯示 corrected=1、crc=PASS、text=A。[關閉修正 raw_01](experiments/processed_data/phase5_raw_01.csv) 也符合預期。TX 完成 seq=1，RX 顯示 fec=0、corrected=0、crc=FAIL，沒有輸出文字。使用者回報已完成 Z 復原測試，尚無該包的截圖或日誌可核對序號、跳號及 CRC。使用者回報普通 A 無注錯對照測試成功。未提供該包畫面，未填入推測的序號、CRC、修正次數或時間。|
 
 ## 歷史紀錄（Phase 4 光學編碼比較）
 

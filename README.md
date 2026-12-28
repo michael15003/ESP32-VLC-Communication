@@ -4,7 +4,7 @@ ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryptio
 
 **Phase 5　XOR 示範與 Hamming (7,4) 錯誤修正**　[封包與測試向量](docs/phase5.md)　[實機驗證](docs/experiments/驗證.md)　[目前進度](PROJECT_STATUS.md)
 
-本機分支 phase-5-hamming 已通過主機測試，待 VS Code 雙板建置與實測。兩端都需使用 Phase 5，預設 manchester。Phase 4 已保留在獨立工作區。
+分支 phase-5-hamming 已通過主機測試。實機截圖顯示 !fix A 修正後還原 A、!raw A 由 CRC 檢出錯誤並丟包。使用者另回報完成 Z 復原測試，普通 A 傳輸成功。兩端都需使用 Phase 5，預設 manchester。Phase 4 已保留在獨立工作區。
 
 ## 研究動機與功能
 
@@ -69,7 +69,7 @@ build.ps1 測試兩端的 manchester 與 nrz 共四個組合。PlatformIO 的預
 
 ![原始切換事件](experiments/charts/phase2_1.png)
 
-主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。下一步用相同條件實測錯誤修正效果。後續規劃 FreeRTOS 任務配置與自適應門檻。單向鏈路無法自行回傳錯誤率。
+主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。Phase 5 的[實機紀錄](docs/experiments/驗證.md)涵蓋個別傳輸，尚無足夠樣本估算整體錯誤率。後續規劃 FreeRTOS 任務配置與自適應門檻。單向鏈路無法自行回傳錯誤率。
 
 ## 檔案與版本
 
