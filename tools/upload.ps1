@@ -1,5 +1,5 @@
 ﻿# 確認 COM4 是發射板、COM3 是接收板並關閉兩端監控後才執行。
-param([ValidateSet('manchester','nrz')][string]$Mode = 'manchester')
+param([ValidateSet('dual','single','baseline','nrz')][string]$Mode = 'dual')
 $ErrorActionPreference = 'Stop'
 $pio = Join-Path $HOME '.platformio\penv\Scripts\pio.exe'
 if (-not (Test-Path $pio)) { $pio = (Get-Command pio).Source }

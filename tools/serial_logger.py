@@ -6,7 +6,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 import serial
 
-fields = "timestamp port device_ms index adc_raw adc_avg adc_min adc_max threshold tx_bit rx_bit sequence crc corrected_bits packet_status duration_ms distance_cm bit_rate ambient byte_hex payload_len sequence_order byte_offset mode half led light phase_ms fec xor_enabled injected_bits transformed_first wire_bytes message".split()
+runtime_fields = ("side fast_core worker_core period_us intervals maxerr_us missed qfull "
+                  "logdrop fast_hwm worker_hwm uart_hwm").split()
+fields = "timestamp port device_ms index adc_raw adc_avg adc_min adc_max threshold tx_bit rx_bit sequence crc corrected_bits packet_status duration_ms distance_cm bit_rate ambient byte_hex payload_len sequence_order byte_offset mode half led light phase_ms fec xor_enabled injected_bits transformed_first wire_bytes schedule".split() + runtime_fields + ["message"]
 mapping = dict(t="device_ms", i="index", raw="adc_raw", avg="adc_avg", min="adc_min",
                max="adc_max", TX="tx_bit", RX="rx_bit", duration="duration_ms",
                byte="byte_hex", RX_OK="byte_hex", TX_DONE="byte_hex",
@@ -17,6 +19,10 @@ mapping = dict(t="device_ms", i="index", raw="adc_raw", avg="adc_avg", min="adc_
                offset="byte_offset", TX_PACKET="packet_status", RX_PACKET="packet_status")
 
 
+mapping.update({key: key for key in runtime_fields})
+mapping["RTOS"] = "schedule"
+
+
 def decode(line):
     row = {"message": line}
     prefix = line.split(" text=", 1)[0]
@@ -25,6 +31,9 @@ def decode(line):
             row[mapping[key]] = value
         if key in ("TX_DONE", "RX_OK", "RX_ERR", "DROP"):
             row["packet_status"] = key if key != "RX_ERR" else value
+    if row.get("schedule") == "LOOP":
+        for key in ("worker_core", "worker_hwm", "uart_hwm", "missed", "qfull", "logdrop"):
+            row.pop(key, None)
     if "rx_bit" in row:
         row["threshold"] = "3900/4000"
     return row

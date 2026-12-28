@@ -4,10 +4,32 @@ from pathlib import Path
 import tempfile
 import unittest
 from tools.serial_logger import decode, fields
+from tools.compare_runtime import summaries
 from tools.analyze_results import capture, root
 
 
 class Logs(unittest.TestCase):
+    def test_runtime(self):
+        status = ("RTOS=DUAL side=RX mode=MANCHESTER t=5000 fast_core=1 worker_core=0 "
+                  "period_us=5000 intervals=999 maxerr_us=7 missed=0 qfull=0 logdrop=0 "
+                  "fast_hwm=2048 worker_hwm=3560 uart_hwm=2056")
+        self.assertEqual(decode(status)["schedule"], "DUAL")
+        self.assertNotIn("uart_hwm", decode(status.replace("DUAL", "LOOP")))
+        self.assertNotIn("schedule", decode("RX_PACKET=OK text=RTOS=DUAL"))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "simulation.csv"
+            with path.open("w", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=fields)
+                writer.writeheader()
+                writer.writerow(decode(status))
+                writer.writerow(decode(status.replace("t=5000", "t=10000").replace("999", "1999")))
+                writer.writerow(decode(status))
+                writer.writerow(decode(status.replace("DUAL", "SINGLE")))
+                writer.writerow(decode(status[:-4]))
+            rows = list(summaries(path))
+            self.assertEqual([r["intervals"] for r in rows], ["1999", "999", "999"])
+            self.assertEqual(rows[-1]["schedule"], "SINGLE")
+
     def test_protection(self):
         tx = decode("TX_PACKET=START fec=1 xor=1 inject=1 first=0x1B bytes=11")
         self.assertEqual([tx[k] for k in ("fec", "xor_enabled", "injected_bits",

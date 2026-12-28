@@ -27,3 +27,7 @@ constexpr int HIGH = 1, LOW = 0, INPUT = 0, OUTPUT = 1;
 inline void delay(unsigned) {}
 inline void pinMode(int, int) {}
 inline void analogReadResolution(int) {}
+
+#define VLC_HOST 1
+using HardwareSerial = MockPort;
+#include "RtosMock.h"

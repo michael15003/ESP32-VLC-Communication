@@ -2,13 +2,13 @@
 
 ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryption and Error Correction
 
-**Phase 5　XOR 示範與 Hamming (7,4) 錯誤修正**　[封包與測試向量](docs/phase5.md)　[實機驗證](docs/experiments/驗證.md)　[目前進度](PROJECT_STATUS.md)
+**Phase 6　FreeRTOS 整合**　[任務配置和時序](docs/phase6.md)　[實機驗證與指令](docs/experiments/驗證.md)　[進度](PROJECT_STATUS.md)
 
-分支 phase-5-hamming 已通過主機測試。實機截圖顯示 !fix A 修正後還原 A、!raw A 由 CRC 檢出錯誤並丟包。使用者另回報完成 Z 復原測試，普通 A 傳輸成功。兩端都需使用 Phase 5，預設 manchester。Phase 4 已保留在獨立工作區。
+本機分支 phase-6-freertos 預設使用 dual。Phase 5 保留在 phase-5-hamming，版本為 8bcb3a5。本階段已通過主機端模擬與語法檢查，仍待 ESP32 建置、燒錄及實機量測。
 
 ## 研究動機與功能
 
-接收器能否在沒有回傳通道時自行修正資料？本階段以同一個資料位的受控錯誤，比較開啟與關閉 Hamming 的結果。兩板只經光路通訊，使用各自的時鐘。預設先對負載做固定 XOR 教學轉換，再計算 CRC，最後對資料和 CRC 加入修正碼。
+保持封包、編碼與光路條件一致，觀察取樣及 LED 發光的間隔誤差是否隨排程方式改變。baseline 由 Arduino loop 輪詢，single 將應用任務固定在核心 1，dual 把計時任務與文字、解碼和輸出分配到不同核心。兩板各自使用本地時鐘，無額外同步線。
 
 ~~~mermaid
 flowchart LR
@@ -47,11 +47,11 @@ Windows、VS Code、PlatformIO Core 6.2.0、Espressif32 7.1.3、Arduino-ESP32 2.
 .\tools\build.ps1
 ~~~
 
-build.ps1 測試兩端的 manchester 與 nrz 共四個組合。PlatformIO 的預設 Build 僅編譯 manchester。遇到 WinError 623 時先依 [進度](PROJECT_STATUS.md) 檢查編譯器啟動狀態。
+build.ps1 測試兩端的 dual、single、baseline、nrz 共八個組合。PlatformIO 預設編譯 dual。遇到 WinError 623 時先依 [進度](PROJECT_STATUS.md) 檢查編譯器啟動狀態。
 
 ## TX 與 RX 操作
 
-確認視窗標題為 Phase 5 錯誤修正。依照[實機驗證單](docs/experiments/驗證.md)分別編譯與上傳，再打開 COM3 和 COM4。COM4 每行輸入 1 至 32 個可列印 ASCII 字元，按 Enter 組成一包。等待 TX_PACKET=DONE 才送下一行。COM3 通過檢查才會輸出 RX_PACKET=OK、序號、長度與文字。
+確認視窗標題為 Phase 6 FreeRTOS。依照[實機驗證單](docs/experiments/驗證.md)分別編譯與上傳，再打開 COM3 和 COM4。COM4 每行輸入 1 至 32 個可列印 ASCII 字元，按 Enter 組成一包。等待 TX_PACKET=DONE 才送下一行。COM3 通過檢查才會輸出 RX_PACKET=OK、序號、長度與文字。
 
 ## 通訊格式及演算法
 
@@ -69,7 +69,7 @@ build.ps1 測試兩端的 manchester 與 nrz 共四個組合。PlatformIO 的預
 
 ![原始切換事件](experiments/charts/phase2_1.png)
 
-主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。Phase 5 的[實機紀錄](docs/experiments/驗證.md)涵蓋個別傳輸，尚無足夠樣本估算整體錯誤率。後續規劃 FreeRTOS 任務配置與自適應門檻。單向鏈路無法自行回傳錯誤率。
+主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。Phase 5 的[實機紀錄](docs/experiments/驗證.md)涵蓋個別傳輸，尚無足夠樣本估算整體錯誤率。後續規劃自適應門檻。單向鏈路無法自行回傳錯誤率。
 
 ## 檔案與版本
 
@@ -77,6 +77,7 @@ build.ps1 測試兩端的 manchester 與 nrz 共四個組合。PlatformIO 的預
 |---|---|
 |VLC_TX、VLC_RX|兩個獨立 PlatformIO 專案|
 |shared/protocol|共用訊框、ADC 處理、同步、修正、CRC 驗證與還原|
+|shared/runtime|硬體計時、FreeRTOS 任務通知、序列輸出與堆疊監測|
 |shared/encoding|Manchester 編解碼、邊緣追蹤、XOR 與 Hamming|
 |tests、tools|C++ 測試、序列記錄、離線分析及建置|
 |experiments|原始 CSV、衍生摘要與圖表|

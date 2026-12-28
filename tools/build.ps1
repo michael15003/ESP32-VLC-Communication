@@ -5,7 +5,7 @@ if (-not (Test-Path $pio)) { $pio = (Get-Command pio).Source }
 $failed = @()
 foreach ($side in 'VLC_TX','VLC_RX') {
     $project = Join-Path "$PSScriptRoot/.." $side
-    & $pio run -d $project -e manchester -e nrz
+    & $pio run -d $project -e dual -e single -e baseline -e nrz
     if ($LASTEXITCODE -ne 0) { $failed += $side }
 }
 if ($failed.Count) {

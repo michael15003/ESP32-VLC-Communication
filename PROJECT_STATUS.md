@@ -1,6 +1,17 @@
 # 專題進度
 
-## Phase 5 資料轉換與錯誤修正
+## Phase 6 FreeRTOS 整合
+
+分支 phase-6-freertos 從已推送的 Phase 5 版本 8bcb3a5 建立。尚未推送 Phase 6。詳見[排程和量測](docs/phase6.md)及[實機操作](docs/experiments/驗證.md)。
+
+|驗證項目|結果|
+|---|---|
+|主機測試|九個 C++ 測試程式、六項 Python 測試通過。四種環境的收發模擬均可維持原協定，另測計時回呼、核心配置、佇列滿、初始化失敗、漏通知、中止與恢復。|
+|標頭與語法|核對 Arduino-ESP32 2.0.17、ESP-IDF 4.4.7 與 1000 Hz 系統節拍。以 PlatformIO 產生的包含路徑、實際 SDK 標頭和 Clang 32 位元語法模式檢查兩端各四種設定。通過語法檢查，SDK 有 section 屬性警告。該檢查沒有產生 Xtensa 機器碼或連結韌體。|
+|ESP32 編譯|本機工作階段的 PlatformIO 八個組合均無法啟動 Xtensa 編譯器。單獨查詢編譯器版本也回報 Windows 系統 DLL 重新定位不正確。原始安裝與全域設定未變更。|
+|實機驗證|未上傳韌體或操作 COM 埠。先在可用的 VS Code 建置 dual、上傳兩端，確認兩條 RTOS 狀態、普通 A 與受控注錯。再進行 single 和 baseline 對照。實測時序、堆疊和接收統計留待實機紀錄。|
+
+## 歷史紀錄（Phase 5 資料轉換與錯誤修正）
 
 分支 phase-5-hamming 從 a589f25 建立。參見[封包格式、注入指令與限制](docs/phase5.md)和[雙板驗證](docs/experiments/驗證.md)。Phase 4 以 phase-4-user-tested 保留。
 

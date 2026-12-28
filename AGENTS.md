@@ -1,7 +1,7 @@
 # 後續工作規則
 
 - 先看 PROJECT_STATUS.md、git status、兩側 main.cpp、platformio.ini 和實際 Arduino Core。使用繁體中文（台灣用語），C++ 英文識別字，繁中註解。
-- 本分支只驗證 Phase 5，Phase 4 保留在 phase-4-manchester。Phase 3 保留在 phase-3-packets。原 Phase 2-2 留在 main。舊版來源是 VLX_TX、VLX_RX，新專案名為 VLC_TX、VLC_RX。禁止覆蓋原專案、改動全域環境、擅自升級或改腳位。基準標籤 phase-2-1-baseline。
+- 本分支只驗證 Phase 6，Phase 5 保留在 phase-5-hamming。Phase 4 保留在 phase-4-manchester。Phase 3 保留在 phase-3-packets。原 Phase 2-2 留在 main。舊版來源是 VLX_TX、VLX_RX，新專案名為 VLC_TX、VLC_RX。禁止覆蓋原專案、改動全域環境、擅自升級或改腳位。基準標籤 phase-2-1-baseline。
 - TX COM4 GPIO18，RX COM3 GPIO34，115200，受光 ADC 下降。上拉阻值未確認。操作前辨識兩塊 CH340，不依 USB 型號猜用途。
 - 兩板獨立計時。只用光路傳資料，禁用隱藏同步、回傳或預置答案。PC 限輸入、顯示、記錄與離線分析。
 - 一次只進行一個硬體里程碑。修改後跑 tests/run.ps1、Python unittest 和 tools/build.ps1，分開回報建置、主機測試、模擬與實測。保留失敗記錄，不能由模擬宣稱實機成功。
