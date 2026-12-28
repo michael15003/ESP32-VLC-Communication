@@ -4,7 +4,7 @@ ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryptio
 
 **Phase 4　Manchester 與 NRZ**　[光學編碼與模擬](docs/phase4.md)　[協定與測試向量](docs/phase3.md)　[實機驗證](docs/experiments/驗證.md)　[目前進度](PROJECT_STATUS.md)
 
-本機分支 phase-4-manchester 已通過主機測試。此環境未能啟動 ESP32 編譯器，尚待雙板建置與實測。Phase 3 保留於 phase-3-packets。兩板須選擇相同模式，預設為 manchester。
+本機分支 phase-4-manchester 已通過主機測試。使用者回報 Manchester 實測成功，兩端均有對應韌體，尚待量化實測與 NRZ 對照。Phase 3 保留於 phase-3-packets。兩板須選擇相同模式，預設為 manchester。
 
 ## 研究動機與功能
 

@@ -1,5 +1,9 @@
 # 變更紀錄
 
+## Phase 4　使用者回報實測成功
+
+保留原始程式 935d05d。已核對 TX 上傳截圖和兩端 Manchester 建置產物，收包統計及 NRZ 實體對照仍待補。
+
 ## Phase 4　Manchester 與 NRZ 主機測試版
 
 - 在相同封包上加入 Manchester 與 NRZ 兩種 PlatformIO 環境，預設 Manchester。
