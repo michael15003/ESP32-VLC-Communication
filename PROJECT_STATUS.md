@@ -2,7 +2,7 @@
 
 ## Phase 7 自適應訊號處理
 
-工作分支 phase-7-adaptive 從 Phase 6 實機版本 08c9274 建立。預設 dual，GPIO18、GPIO34、115200 與線上協定不變。[操作與比較](docs/phase7.md)
+[工作分支 phase-7-adaptive](https://github.com/michael15003/ESP32-VLC-Communication/tree/phase-7-adaptive) 從 Phase 6 實機版本 08c9274 建立。預設 dual，GPIO18、GPIO34、115200 與線上協定不變。[操作與比較](docs/phase7.md)
 
 - RX 完成每次四讀、20 點滑動平均、前導碼亮暗校準、遲滯、五次多數決與慢速追蹤。保留 RX fixed 對照。
 - 12 組 C++ 主機測試、8 項 Python 測試通過。模擬採用合成光訊號，涵蓋九個情境、封包同步、錯誤修正、CRC 及異常恢復。詳見測試文件。
@@ -10,6 +10,8 @@
 - 實機紀錄 87137025。TX、RX 均為 DUAL，收到序號 0 的 A，CRC 通過，修正 0 位元。前導碼 on=3821、off=4095、span=274，校準門檻 3930/3986，末位元 3939/3991。距離與環境光未記錄。後續兩次重測另列。
 - 弱光觀察 42bac4cd 和 72e8bccb。搜尋時分別提示 span=52、73，均低於 96。第一段沒有有效位元，第二段重新搜尋後讀到 55 57，未通過前導碼檢查。兩段未見新的 LOCK 或 OK。保留原設定。
 - 復原觀察 64ed75f3。前段校準亮暗差 150 後解碼中斷，重新搜尋時出現 WEAK 78。後段再鎖定，亮暗差 268，序號 4 的 A 已通過 CRC，修正 0 位元，順序為 GAP。首次成功後已驗證再次收包，距離與光照待記錄。
+
+- 實機紀錄 fa4afb7a。序號 5 的 123 在序號 4 的 A 之後成功接收，順序 NEXT，校準亮暗差 281，CRC 通過，修正 0 位元。phase-7-user-tested 標記本次雙核心實測範圍，phase-7-host-tested 保留原主機測試版本。
 
 ## Phase 6 FreeRTOS 整合
 
