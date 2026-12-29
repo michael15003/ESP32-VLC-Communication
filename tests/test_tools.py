@@ -3,12 +3,32 @@ import csv
 from pathlib import Path
 import tempfile
 import unittest
-from tools.serial_logger import decode, fields
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
+from tools.serial_logger import decode, fields, main as log_serial
 from tools.compare_runtime import summaries
 from tools.analyze_results import capture, root
 
 
 class Logs(unittest.TestCase):
+    def test_events_only_keeps_raw_lines(self):
+        lines = ["RX=-1 i=-1", "RTOS=SINGLE side=RX", "RX_PACKET=OK crc=PASS text=A",
+                 "RX_ERR=MANCHESTER", "RX_PACKET=CRC crc=FAIL"]
+        with tempfile.TemporaryDirectory() as folder, patch("tools.serial_logger.serial.Serial") as port:
+            path = Path(folder) / "simulation.csv"
+            stream = port.return_value.__enter__.return_value
+            stream.readline.side_effect = [(s + "\r\n").encode() for s in lines] + [KeyboardInterrupt()]
+            output = StringIO()
+            with patch("sys.argv", ["logger", "COM3", str(path), "--events-only"]), redirect_stdout(output):
+                log_serial()
+            self.assertEqual(output.getvalue().splitlines()[1:], lines[2:])
+            with path.open(encoding="utf-8-sig", newline="") as f:
+                rows = list(csv.DictReader(f))
+            self.assertEqual([r["message"] for r in rows], lines)
+            self.assertEqual((rows[0]["ambient"], rows[0]["distance_cm"]), ("", ""))
+            stream.write.assert_not_called()
+
     def test_runtime(self):
         status = ("RTOS=DUAL side=RX mode=MANCHESTER t=5000 fast_core=1 worker_core=0 "
                   "period_us=5000 intervals=999 maxerr_us=7 missed=0 qfull=0 logdrop=0 "

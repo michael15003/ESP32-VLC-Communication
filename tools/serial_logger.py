@@ -42,25 +42,37 @@ def decode(line):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("port", choices=["COM3", "COM4"])
-    ap.add_argument("output", type=Path)
-    ap.add_argument("--distance", type=float, required=True)
-    ap.add_argument("--ambient", required=True)
+    ap.add_argument("output", type=Path, nargs="?", help="省略時另存至 experiments/raw_data/local")
+    ap.add_argument("--distance", type=float, help="實測距離（公分），未提供時留空")
+    ap.add_argument("--ambient", help="環境光，未提供時留空")
+    ap.add_argument("--events-only", action="store_true", help="只顯示封包與錯誤，CSV 仍保留所有行")
     args = ap.parse_args()
+    if args.output is None:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+        folder = Path(__file__).resolve().parents[1] / "experiments/raw_data/local"
+        args.output = folder / f"{args.port}_{stamp}.csv"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with serial.Serial(port=None, baudrate=115200, timeout=1) as stream:
         stream.dtr = stream.rts = False
         stream.port = args.port
-        stream.open()
+        try:
+            stream.open()
+        except serial.SerialException as error:
+            ap.error(f"無法開啟 {args.port}，請先關閉同一埠的 Serial Monitor 並確認連線。{error}")
         with args.output.open("x", encoding="utf-8-sig", newline="") as file:
             writer = csv.DictWriter(file, fieldnames=fields)
             writer.writeheader()
+            if args.events_only:
+                print(f"{args.port} 115200 | 只顯示封包與錯誤，完整紀錄存於 {args.output}", flush=True)
             try:
                 while True:
                     data = stream.readline()
                     if not data:
                         continue
                     line = data.decode("utf-8", errors="replace").rstrip("\r\n")
-                    print(line, flush=True)
+                    if not args.events_only or line.startswith(("RX_PACKET=", "RX_ERR=", "TX_PACKET=",
+                                                               "DROP=", "TX_INIT_FAIL=", "RX_INIT_FAIL=")):
+                        print(line, flush=True)
                     writer.writerow(dict(decode(line), port=args.port, bit_rate=2,
                                          distance_cm=args.distance, ambient=args.ambient,
                                          timestamp=datetime.now(timezone.utc).isoformat()))
