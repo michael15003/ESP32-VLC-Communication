@@ -1,11 +1,15 @@
 ﻿$ErrorActionPreference = "Stop"
 Push-Location "$PSScriptRoot/.."
 try {
-    foreach ($test in 'ascii','packets','protection','crc_off','linecode','boards','boards_single','boards_baseline','boards_nrz') {
+    foreach ($test in 'ascii','optics','optics_fixed','packets','protection','crc_off','linecode','boards','boards_single','boards_baseline','boards_fixed','boards_nrz') {
         $binary = Join-Path $env:TEMP ("vlc-" + [guid]::NewGuid().ToString() + ".exe")
         $source = "tests/$test.cpp"
         $flags = @()
         if ($test -eq 'crc_off') { $flags = @('-DVLC_CRC=0') }
+        if ($test -eq 'optics_fixed') {
+            $source = "tests/optics.cpp"
+            $flags = @('-DVLC_ADAPTIVE=0')
+        }
         if ($test -eq 'boards_single') {
             $source = "tests/boards.cpp"
             $flags = @('-DVLC_EXEC=1')
@@ -13,6 +17,10 @@ try {
         if ($test -eq 'boards_baseline') {
             $source = "tests/boards.cpp"
             $flags = @('-DVLC_EXEC=0')
+        }
+        if ($test -eq 'boards_fixed') {
+            $source = "tests/boards.cpp"
+            $flags = @('-DVLC_ADAPTIVE=0')
         }
         if ($test -eq 'boards_nrz') {
             $source = "tests/boards.cpp"

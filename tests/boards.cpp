@@ -2,6 +2,7 @@
 #include <protocol/Packet.h>
 #include <encoding/LineCode.h>
 #include <runtime/Runtime.h>
+#include <signal/Adaptive.h>
 #include <cassert>
 #include <random>
 

@@ -54,7 +54,12 @@ def capture(path):
         fig, ax = plt.subplots(figsize=(9, 4), layout="constrained")
         points = frame.dropna(subset=["adc_avg"])
         ax.scatter(points.device_ms, points.adc_avg, s=10)
-        ax.axhspan(3900, 4000, alpha=.15)
+        if "threshold" in points:
+            pair = points.threshold.astype(str).str.extract(r"^(\d+)/(\d+)$").astype(float)
+            if pair.notna().all(axis=1).any():
+                ax.fill_between(points.device_ms.to_numpy(), pair[0].to_numpy(),
+                                pair[1].to_numpy(), alpha=.16, label="判定門檻")
+                ax.legend(loc="best")
         ax.set(xlabel="接收板時間 (ms)", ylabel="ADC 平均值")
         fig.savefig(path.with_suffix(".png"), dpi=160)
         plt.close(fig)

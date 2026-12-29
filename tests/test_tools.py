@@ -14,7 +14,7 @@ from tools.analyze_results import capture, root
 class Logs(unittest.TestCase):
     def test_events_only_keeps_raw_lines(self):
         lines = ["RX=-1 i=-1", "RTOS=SINGLE side=RX", "RX_PACKET=OK crc=PASS text=A",
-                 "RX_ERR=MANCHESTER", "RX_PACKET=CRC crc=FAIL"]
+                 "RX_ERR=MANCHESTER", "RX_PACKET=CRC crc=FAIL", "RX_CAL=LOCK th=3300/3360"]
         with tempfile.TemporaryDirectory() as folder, patch("tools.serial_logger.serial.Serial") as port:
             path = Path(folder) / "simulation.csv"
             stream = port.return_value.__enter__.return_value
@@ -28,6 +28,14 @@ class Logs(unittest.TestCase):
             self.assertEqual([r["message"] for r in rows], lines)
             self.assertEqual((rows[0]["ambient"], rows[0]["distance_cm"]), ("", ""))
             stream.write.assert_not_called()
+
+    def test_calibration(self):
+        cal = decode("RX_CAL=LOCK on=2801 off=3201 span=400 th=2961/3041 t=10")
+        self.assertEqual([cal[k] for k in ("calibration", "adc_on", "adc_off", "adc_span",
+                                         "threshold")], ["LOCK", "2801", "3201", "400", "2961/3041"])
+        self.assertEqual(decode("RX=1 th=2900/3000 cal=LOCK")["threshold"], "2900/3000")
+        self.assertEqual(decode("RX=0")["threshold"], "3900/4000")
+        self.assertNotIn("threshold", decode("RX_PACKET=OK text=th=1/2"))
 
     def test_runtime(self):
         status = ("RTOS=DUAL side=RX mode=MANCHESTER t=5000 fast_core=1 worker_core=0 "
@@ -89,6 +97,7 @@ class Logs(unittest.TestCase):
                 w = csv.DictWriter(f, fieldnames=fields)
                 w.writeheader()
                 w.writerow(decode("RX=1 i=0 raw=3830 avg=3838 min=3820 max=3850 t=1"))
+                w.writerow(decode("RX=0 i=1 avg=3375.5 th=3115/3275 cal=LOCK t=500"))
                 w.writerow(event)
             self.assertEqual(capture(path), {"RX_OK": 1})
             self.assertTrue(path.with_suffix(".png").exists())

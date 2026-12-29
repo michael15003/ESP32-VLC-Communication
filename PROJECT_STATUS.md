@@ -1,5 +1,14 @@
 # 專題進度
 
+## Phase 7 自適應訊號處理
+
+工作分支 phase-7-adaptive 從 Phase 6 實機版本 08c9274 建立。預設 dual，GPIO18、GPIO34、115200 與線上協定不變。[操作與比較](docs/phase7.md)
+
+- RX 完成每次四讀、20 點滑動平均、前導碼亮暗校準、遲滯、五次多數決與慢速追蹤。保留 RX fixed 對照。
+- 12 組 C++ 主機測試、8 項 Python 測試通過。模擬採用合成光訊號，涵蓋九個情境、封包同步、錯誤修正、CRC 及異常恢復。詳見測試文件。
+- 目前工作階段啟動 Xtensa 編譯器時遇到 Windows 系統 DLL 重新定位錯誤，單獨查詢版本也無法執行。九組 PlatformIO 建置皆未產生可上傳韌體。九組 Clang 32 位元語法檢查採用專案 SDK 標頭，均通過，FreeRTOS 標頭有 section 屬性警告。此檢查無法驗證實際連結與時序。
+- 待實測。先以上傳成功的 TX dual、RX dual 傳送 A。保留 RX_CAL 和 RX_PACKET、距離及環境光。主機測試通過不等於實機成功。
+
 ## Phase 6 FreeRTOS 整合
 
 [分支 phase-6-freertos](https://github.com/michael15003/ESP32-VLC-Communication/tree/phase-6-freertos) 從 Phase 5 版本 8bcb3a5 建立。標籤 phase-6-user-tested 保存三種排程均收到 A 的實測版本。詳見[排程和量測](docs/phase6.md)及[實機操作](docs/experiments/驗證.md)。

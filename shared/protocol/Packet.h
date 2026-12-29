@@ -83,6 +83,7 @@ public:
     unsigned corrected = 0;
     uint8_t seq = 0, len = 0;
     uint8_t data[maxPayload] = {};
+    State stage() const { return state; }
     void reset() { state = State::idle; }
     Result tick(uint32_t now) {
         if (state != State::idle && now - last >= interByteTimeout) {

@@ -2,13 +2,13 @@
 
 ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryption and Error Correction
 
-**Phase 6　FreeRTOS 整合**　[任務配置和時序](docs/phase6.md)　[實機驗證與指令](docs/experiments/驗證.md)　[進度](PROJECT_STATUS.md)
+**Phase 7　自適應訊號處理**　[Phase 7 上傳、測試與模擬](docs/phase7.md)　[進度](PROJECT_STATUS.md)　[Phase 6 排程實測](docs/phase6.md)
 
-本機分支 phase-6-freertos 預設使用 dual。Phase 5 保留在 phase-5-hamming，版本為 8bcb3a5。本階段已通過主機端模擬與語法檢查，已確認 dual 雙板待機與兩包 A 收發，第二包修正一次後通過 CRC。使用者回報關閉修正後看到 crc=FAIL。使用者亦確認 Z 復原測試成功，接續比較 single 和 baseline。
+分支 phase-7-adaptive 從 Phase 6 的 08c9274 建立。預設為雙核心 Manchester，沿用原始 GPIO、封包、CRC 與錯誤修正。Phase 7 尚待實機確認。
 
 ## 研究動機與功能
 
-保持封包、編碼與光路條件一致，觀察取樣及 LED 發光的間隔誤差是否隨排程方式改變。baseline 由 Arduino loop 輪詢，single 將應用任務固定在核心 1，dual 把計時任務與文字、解碼和輸出分配到不同核心。兩板各自使用本地時鐘，無額外同步線。
+傳輸距離、角度與背景光會改變亮暗 ADC。接收端先從最近的訊號估計亮暗，再用實際收到的兩個 0x55 校準遲滯門檻。兩板獨立計時，PC 只輸入、顯示、保存與離線分析。
 
 ~~~mermaid
 flowchart LR
@@ -17,7 +17,7 @@ flowchart LR
     X --> C[GPIO18 紅光 LED]
     C -->|單向光路| D[ST-1CL5]
     D --> E[GPIO34 ADC]
-    E --> F[滑動平均與遲滯]
+    E --> F[過取樣、滑動平均、前導碼校準與投票]
     F --> Y[取樣與解碼]
     Y --> G[同步、修正、CRC 驗證與還原]
     G --> H[COM3 顯示或記錄]
@@ -47,15 +47,15 @@ Windows、VS Code、PlatformIO Core 6.2.0、Espressif32 7.1.3、Arduino-ESP32 2.
 .\tools\build.ps1
 ~~~
 
-build.ps1 測試兩端的 dual、single、baseline、nrz 共八個組合。PlatformIO 預設編譯 dual。遇到 WinError 623 時先依 [進度](PROJECT_STATUS.md) 檢查編譯器啟動狀態。
+build.ps1 測試兩端的 dual、single、baseline、nrz 及 RX fixed 共九個組合。PlatformIO 預設編譯 dual。遇到 WinError 623 時先依 [進度](PROJECT_STATUS.md) 檢查編譯器啟動狀態。
 
 ## TX 與 RX 操作
 
-確認視窗標題為 Phase 6 FreeRTOS。依照[實機驗證單](docs/experiments/驗證.md)分別編譯與上傳，再打開 COM3 和 COM4。COM4 每行輸入 1 至 32 個可列印 ASCII 字元，按 Enter 組成一包。等待 TX_PACKET=DONE 才送下一行。COM3 通過檢查才會輸出 RX_PACKET=OK、序號、長度與文字。
+確認視窗標題為 Phase 7 自適應訊號處理。依照[Phase 7 實機驗證單](docs/phase7.md)分別編譯與上傳，再打開 COM3 和 COM4。COM4 每行輸入 1 至 32 個可列印 ASCII 字元，按 Enter 組成一包。等待 TX_PACKET=DONE 才送下一行。COM3 通過檢查才會輸出 RX_PACKET=OK、序號、長度與文字。
 
 ## 通訊格式及演算法
 
-每個位元組使用起始位 1、八個資料位（最高位先）與停止位 0，500 ms/位元。NRZ 以亮表示 1、暗表示 0。Manchester 每半位 250 ms，0 亮轉暗，1 暗轉亮。兩種模式沿用 20 點滑動平均、3900 與 4000 雙門檻。封包格式如下。
+每個位元組使用起始位 1、八個資料位（最高位先）與停止位 0，500 ms/位元。NRZ 以亮表示 1、暗表示 0。Manchester 每半位 250 ms，0 亮轉暗，1 暗轉亮。Manchester 預設使用自適應門檻。NRZ 和 RX fixed 保留 3900、4000 雙門檻。封包格式如下。
 
 ~~~text
 55 55 | D3 91 | FLAGS | SEQ | LEN | CODED DATA | CODED CRC-8
@@ -69,7 +69,7 @@ build.ps1 測試兩端的 dual、single、baseline、nrz 共八個組合。Platf
 
 ![原始切換事件](experiments/charts/phase2_1.png)
 
-主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。Phase 5 的[實機紀錄](docs/experiments/驗證.md)涵蓋個別傳輸，尚無足夠樣本估算整體錯誤率。後續規劃自適應門檻。單向鏈路無法自行回傳錯誤率。
+主機模擬以合成 ADC 和本地計時測試，獨立於上述實測。Phase 5 的[實機紀錄](docs/experiments/驗證.md)涵蓋個別傳輸，尚無足夠樣本估算整體錯誤率。Phase 7 的合成試驗結果與限制見[自適應訊號處理](docs/phase7.md)。單向鏈路無法自行回傳錯誤率。
 
 ## 檔案與版本
 
@@ -77,6 +77,7 @@ build.ps1 測試兩端的 dual、single、baseline、nrz 共八個組合。Platf
 |---|---|
 |VLC_TX、VLC_RX|兩個獨立 PlatformIO 專案|
 |shared/protocol|共用訊框、ADC 處理、同步、修正、CRC 驗證與還原|
+|shared/signal|前導碼校準、門檻追蹤與投票|
 |shared/runtime|硬體計時、FreeRTOS 任務通知、序列輸出與堆疊監測|
 |shared/encoding|Manchester 編解碼、邊緣追蹤、XOR 與 Hamming|
 |tests、tools|C++ 測試、序列記錄、離線分析及建置|

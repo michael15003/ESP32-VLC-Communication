@@ -1,0 +1,79 @@
+# Phase 7 自適應訊號處理
+
+第一輪只驗證雙核心 Manchester 收發 A。請先保持 Phase 6 成功時的距離和角度，記下實際距離及光照。兩板各用自己的時鐘，接收端只根據 GPIO34 的光訊號估計門檻。
+
+## VS Code 上傳與測試
+
+開啟本目錄上層的 VLC.code-workspace。使用 PowerShell，先在原有兩個終端機各按 Ctrl+C，釋放序列埠。以下沿用 TX COM4 和 RX COM3。如有重新插拔，先用裝置管理員確認埠號。
+
+1. 在任一終端機設定專案位置，依序執行兩個上傳命令。每行均應顯示 SUCCESS。若一端失敗，保留第一段錯誤並先暫停測試。
+
+~~~powershell
+$project = "$HOME\Documents\Codex\2026-12-22\new-chat\outputs\ESP32-VLC-Phase7"
+& "$HOME\.platformio\penv\Scripts\pio.exe" run -d "$project\VLC_TX" -e dual -t upload --upload-port COM4
+& "$HOME\.platformio\penv\Scripts\pio.exe" run -d "$project\VLC_RX" -e dual -t upload --upload-port COM3
+~~~
+
+2. 在右側終端機啟動 RX 記錄器，等待顯示 CSV 位置。記錄器會即時保存所有行，終端機顯示校準、封包及錯誤。待機時可能沒有輸出。
+
+~~~powershell
+& "$HOME\.platformio\penv\Scripts\python.exe" "$HOME\Documents\Codex\2026-12-22\new-chat\outputs\ESP32-VLC-Phase7\tools\serial_logger.py" COM3 --events-only
+~~~
+
+若需要一般 PlatformIO Serial Monitor，關閉 RX 記錄器後在右側改用下列命令。兩者只能擇一。一般監控可看到 RTOS、ADC 與門檻，沒有自動 CSV。
+
+~~~powershell
+& "$HOME\.platformio\penv\Scripts\pio.exe" device monitor -p COM3 -b 115200
+~~~
+
+3. 在左側終端機開啟 TX。輸入 A，按 Enter 一次。避免移動光路或中途重啟任何一端。
+
+~~~powershell
+& "$HOME\.platformio\penv\Scripts\pio.exe" device monitor -p COM4 -b 115200 --echo --filter send_on_enter --eol CRLF
+~~~
+
+|自 TX 開始的大約時間|預期觀察|
+|---|---|
+|0 秒|TX_PACKET=START，len=1，bytes=11|
+|10 秒|RX_CAL=LOCK，包含 on、off、span 和 th。這只確認前導碼校準|
+|55 秒|TX_PACKET=DONE。RX 應有 RX_PACKET=OK、len=1、crc=PASS、text=A。普通 A 預期 corrected=0|
+
+首包成功後再等 3 秒。若要測試重新校準，只在兩包之間改變一項條件，例如稍微增加距離並記錄數值，再傳一次 A。比較兩次 LOCK 的 span 與 th。距離與對比未必呈線性關係。需要固定門檻對照時，保留 TX dual，關掉右側監控，把 RX 上傳命令的 -e dual 改成 -e fixed。該組不會出現 LOCK。測試結束後將 RX 恢復 dual。
+
+## 判讀異常
+
+- RX_CAL=WEAK 代表有細小變化持續約 150 ms，或前導碼估計的對比不足。先固定光路、縮短距離並避免直射外光。這行本身不計一次封包失敗。
+- 若 TX 已結束且 RX 沒有事件，查看 CSV 的 avg、min、max 和 light。若亮暗皆停在 4095 或 0，感測器沒有提供可區分的數值。單獨暗態 4095 可以正常運作。沒有訊號時，單向接收端無法知道 TX 是否已經開始。
+- 只有 LOCK 而沒有 OK 時，查看 RX_ERR、RX_PACKET、missed、qfull、logdrop。CRC 未通過的封包不交付文字。TX 和 RX 的時間皆由各自開機起算。
+- 自動命名的 CSV 在 experiments/raw_data/local。可用具備 requirements.txt 套件的 Python 執行 tools/analyze_results.py 加上 CSV 路徑，查看平均值及實際門檻區域。記錄器只保存板子輸出的事件及摘要，無法重建所有 ADC 轉換。
+
+## 演算法與設計取捨
+
+|處理步驟|預設值與作用|
+|---|---|
+|過取樣|每 5 ms 連讀 4 次並四捨五入取平均。raw 保留第一讀，min、max 取本窗各組平均的極值。連讀雜訊可能相關，不能直接推論額外有效位數。|
+|滑動平均及累加|20 組、約 100 ms。用累加值減舊加新，等價於每次重算 20 點平均。濾波會增加反應時間。|
+|搜尋|每 25 ms 保留一個平均值，最近 32 個加當前點估計亮暗。對比不足 96 ADC 計數先當暗態。此值是可驗證的起始設定，尚未由多距離實測最佳化。|
+|前導碼校準|解析器確認兩個連續 0x55。每字元包含起始位與停止位，取各位元後半中心的滑動平均。兩個字元共 10 個亮樣本、10 個暗樣本，各自平均成 on 與 off。|
+|遲滯|span = off − on。低門檻取 on 加 40% 的 span，高門檻取 off 減 40% 的 span，增減量取整數。低於低門檻判亮，高於高門檻判暗，中間保持上次狀態。|
+|多數決|最近 5 次遲滯輸出至少 3 次為亮才輸出亮，避免一兩次短脈衝翻轉穩定狀態。連續變化需多等 2 個間隔，約 10 ms。|
+|包內追蹤|解碼中心與對應基準的差距不超過 span 的三分之一時，往新值移動約八分之一。更新後須保有最小對比。光路突變仍可能中斷當包。收包完成或失去同步後重新搜尋。|
+
+兩個 0x55 只用於估計光強，仍需通過同步字、封包格式與 CRC 驗證。傳送速度與 Phase 6 相同，無額外前導時間。NRZ 對照沿用固定門檻。
+
+## 主機模擬結果
+
+執行 tests/run.ps1 會使用 tests/optics.cpp 的固定亂數種子重跑[合成情境資料](../experiments/simulation/phase7_optics.csv)。每個情境傳一包，兩組使用相同的合成轉換序列。固定組每 5 ms 取第一讀，自適應組使用四讀平均。此測試比較整套接收流程，無法單獨把結果歸因於某一項演算法。
+
+|合成情境|暗／亮 ADC 基準|固定組|自適應組|
+|---|---:|---|---|
+|一般|4095／3839|通過|通過|
+|較亮的環境|3200／2820|未收到|通過|
+|較小光強差|4095／3950|未收到|通過|
+|緩慢漂移，55 秒內增加 180|2900／2500|未收到|通過|
+|雜訊 ±200|4095／3760|通過|通過|
+|微弱對比|4095／4035|未收到|未收到|
+|兩態均飽和|4095／4095 或 0／0|未收到|未收到|
+|恢復光路|4095／3800|通過|通過|
+
+獨立元件測試中，累加法與完整重算的 2,000 次總和完全相同。對 3000 加上 ±100 的合成雜訊，單讀與四讀平均的平均絕對誤差分別為 49.754 和 23.151。3920 和 3980 的交替輸入讓單一 3950 門檻切換 19 次，雙門檻維持暗態。4095 跳至 3839 時，以第一筆新值為零時刻，固定組與自適應搜尋首次判亮各需 75 和 45 ms。這些結果僅供重現主機模擬，實際光路、取樣成本及效能待量測。

@@ -166,7 +166,7 @@ void setup() {
         for (;;) delay(1000);
     }
 #endif
-    rt.emit("TX READY P6 mode=%s RTOS=%s | 每行 1 至 32 個 ASCII 字元，按 Enter 送出\n",
+    rt.emit("TX READY P7 mode=%s RTOS=%s | 每行 1 至 32 個 ASCII 字元，按 Enter 送出\n",
             vlc::lineName, vlc::schedule);
 }
 

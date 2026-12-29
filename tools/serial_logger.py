@@ -8,7 +8,7 @@ import serial
 
 runtime_fields = ("side fast_core worker_core period_us intervals maxerr_us missed qfull "
                   "logdrop fast_hwm worker_hwm uart_hwm").split()
-fields = "timestamp port device_ms index adc_raw adc_avg adc_min adc_max threshold tx_bit rx_bit sequence crc corrected_bits packet_status duration_ms distance_cm bit_rate ambient byte_hex payload_len sequence_order byte_offset mode half led light phase_ms fec xor_enabled injected_bits transformed_first wire_bytes schedule".split() + runtime_fields + ["message"]
+fields = "timestamp port device_ms index adc_raw adc_avg adc_min adc_max threshold tx_bit rx_bit sequence crc corrected_bits packet_status duration_ms distance_cm bit_rate ambient byte_hex payload_len sequence_order byte_offset mode half led light phase_ms fec xor_enabled injected_bits transformed_first wire_bytes schedule".split() + runtime_fields + ["calibration", "adc_on", "adc_off", "adc_span", "message"]
 mapping = dict(t="device_ms", i="index", raw="adc_raw", avg="adc_avg", min="adc_min",
                max="adc_max", TX="tx_bit", RX="rx_bit", duration="duration_ms",
                byte="byte_hex", RX_OK="byte_hex", TX_DONE="byte_hex",
@@ -21,6 +21,8 @@ mapping = dict(t="device_ms", i="index", raw="adc_raw", avg="adc_avg", min="adc_
 
 mapping.update({key: key for key in runtime_fields})
 mapping["RTOS"] = "schedule"
+mapping.update(th="threshold", cal="calibration", RX_CAL="calibration",
+               on="adc_on", off="adc_off", span="adc_span")
 
 
 def decode(line):
@@ -34,7 +36,7 @@ def decode(line):
     if row.get("schedule") == "LOOP":
         for key in ("worker_core", "worker_hwm", "uart_hwm", "missed", "qfull", "logdrop"):
             row.pop(key, None)
-    if "rx_bit" in row:
+    if "rx_bit" in row and "threshold" not in row and "calibration" not in row:
         row["threshold"] = "3900/4000"
     return row
 
@@ -45,7 +47,7 @@ def main():
     ap.add_argument("output", type=Path, nargs="?", help="省略時另存至 experiments/raw_data/local")
     ap.add_argument("--distance", type=float, help="實測距離（公分），未提供時留空")
     ap.add_argument("--ambient", help="環境光，未提供時留空")
-    ap.add_argument("--events-only", action="store_true", help="只顯示封包與錯誤，CSV 仍保留所有行")
+    ap.add_argument("--events-only", action="store_true", help="只顯示校準、封包與錯誤，CSV 仍保留所有行")
     args = ap.parse_args()
     if args.output is None:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
@@ -63,14 +65,14 @@ def main():
             writer = csv.DictWriter(file, fieldnames=fields)
             writer.writeheader()
             if args.events_only:
-                print(f"{args.port} 115200 | 只顯示封包與錯誤，完整紀錄存於 {args.output}", flush=True)
+                print(f"{args.port} 115200 | 只顯示校準、封包與錯誤，完整紀錄存於 {args.output}", flush=True)
             try:
                 while True:
                     data = stream.readline()
                     if not data:
                         continue
                     line = data.decode("utf-8", errors="replace").rstrip("\r\n")
-                    if not args.events_only or line.startswith(("RX_PACKET=", "RX_ERR=", "TX_PACKET=",
+                    if not args.events_only or line.startswith(("RX_CAL=", "RX_PACKET=", "RX_ERR=", "TX_PACKET=",
                                                                "DROP=", "TX_INIT_FAIL=", "RX_INIT_FAIL=")):
                         print(line, flush=True)
                     writer.writerow(dict(decode(line), port=args.port, bit_rate=2,
