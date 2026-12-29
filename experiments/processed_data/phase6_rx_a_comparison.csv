@@ -1,0 +1,4 @@
+﻿file,run,side,schedule,mode,period_us,device_ms,intervals,maxerr_us,missed,qfull,logdrop,fast_hwm,worker_hwm,uart_hwm,packet_ms,sequence,order,crc,corrected_bits,text,window_start_ms,window_end_ms,window_intervals,estimated_period_us
+phase6_dual_a_01_COM3.csv,1,RX,DUAL,MANCHESTER,5000,831856,166362,12,0,0,0,3244,4036,2544,827565,0,FIRST,PASS,0,A,,,,
+phase6_single_7bc3c08e_COM3.csv,1,RX,SINGLE,MANCHESTER,5000,1413144,282619,11,0,0,0,3244,4036,2544,1411545,3,GAP,PASS,0,A,1358022,1408133,10022,5000.1
+phase6_baseline_1809c0d9_COM3.csv,1,RX,LOOP,MANCHESTER,5000,80000,15959,10751,,,,6012,,,79155,0,FIRST,PASS,0,A,25000,75000,9980,5010.0
