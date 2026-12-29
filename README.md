@@ -4,7 +4,7 @@ ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryptio
 
 **Phase 7　自適應訊號處理**　[Phase 7 上傳、測試與模擬](docs/phase7.md)　[進度](PROJECT_STATUS.md)　[Phase 6 排程實測](docs/phase6.md)
 
-分支 phase-7-adaptive 從 Phase 6 的 08c9274 建立。預設為雙核心 Manchester，沿用原始 GPIO、封包、CRC 與錯誤修正。Phase 7 尚待實機確認。
+分支 phase-7-adaptive 從 Phase 6 的 08c9274 建立。預設為雙核心 Manchester，沿用原始 GPIO、封包、CRC 與錯誤修正。Phase 7 已完成首次雙核心校準與 A 收發，詳見[實測圖](experiments/charts/phase7_dual_87137025.png)。
 
 ## 研究動機與功能
 
