@@ -1,0 +1,5 @@
+﻿distance_cm,shield,success_report,attempts_report,source
+1.0,1,all,,user_report
+1.0,0,2,3,user_report
+1.5,1,all,,user_report
+1.5,0,0,3,user_report
