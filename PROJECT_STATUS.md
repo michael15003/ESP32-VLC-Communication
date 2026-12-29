@@ -2,7 +2,7 @@
 
 ## Phase 6 FreeRTOS 整合
 
-分支 phase-6-freertos 從已推送的 Phase 5 版本 8bcb3a5 建立。尚未推送 Phase 6。詳見[排程和量測](docs/phase6.md)及[實機操作](docs/experiments/驗證.md)。
+[分支 phase-6-freertos](https://github.com/michael15003/ESP32-VLC-Communication/tree/phase-6-freertos) 從 Phase 5 版本 8bcb3a5 建立。標籤 phase-6-user-tested 保存三種排程均收到 A 的實測版本。詳見[排程和量測](docs/phase6.md)及[實機操作](docs/experiments/驗證.md)。
 
 |驗證項目|結果|
 |---|---|
