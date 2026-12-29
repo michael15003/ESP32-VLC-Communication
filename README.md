@@ -6,6 +6,8 @@ ESP32-Based Adaptive Visible Light Communication System with FreeRTOS, Encryptio
 
 分支 phase-7-adaptive 從 Phase 6 的 08c9274 建立。預設為雙核心 Manchester，沿用原始 GPIO、封包、CRC 與錯誤修正。Phase 7 雙核心實測已完成自動校準、弱光後恢復接收 A 與連續序號的 123 收發。詳見[驗證紀錄](docs/phase7.md)與[首次校準圖](experiments/charts/phase7_dual_87137025.png)。
 
+[距離與環境光實驗操作單](docs/experiments/距離與環境光.md)　沿用 Phase 7 dual 韌體，每次手動輸入一個 A，記錄兩端及每組成功率。
+
 ## 研究動機與功能
 
 傳輸距離、角度與背景光會改變亮暗 ADC。接收端先從最近的訊號估計亮暗，再用實際收到的兩個 0x55 校準遲滯門檻。兩板獨立計時，PC 只輸入、顯示、保存與離線分析。

@@ -21,3 +21,4 @@ credentials*
 .DS_Store
 Thumbs.db
 experiments/raw_data/local/
+experiments/processed_data/local/

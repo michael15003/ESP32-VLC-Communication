@@ -1,5 +1,11 @@
 # 專題進度
 
+## Phase 7 傳輸距離與環境光實驗
+
+暫不進行 Phase 8。沿用已推送的 Phase 7 韌體，使用者回報 0.5 cm 穩定。尚無本輪正式分組數據。先固定 0.5 cm，比較原室內光和原照明加遮光罩各三包。[測試方式與公式](docs/experiments/距離與環境光.md)
+
+新增電腦端手動測試工具及四項合成測試。12 組 C++ 主機測試及 12 個 Python 測試通過。以既有 RX 紀錄和模擬的 TX 起訖離線檢查判讀，未將該檢查計入實驗。雙埠工具尚待實機操作。未改動韌體，本機 PlatformIO 仍無法啟動 Xtensa 編譯器。
+
 ## Phase 7 自適應訊號處理
 
 [工作分支 phase-7-adaptive](https://github.com/michael15003/ESP32-VLC-Communication/tree/phase-7-adaptive) 從 Phase 6 實機版本 08c9274 建立。預設 dual，GPIO18、GPIO34、115200 與線上協定不變。[操作與比較](docs/phase7.md)
