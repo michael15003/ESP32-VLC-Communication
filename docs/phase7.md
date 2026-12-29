@@ -77,6 +77,21 @@ $project = "$HOME\Documents\Codex\2026-12-22\new-chat\outputs\ESP32-VLC-Phase7"
 
 [COM4 發送紀錄](../experiments/processed_data/phase7_dual_87137025_COM4.csv) 只轉錄畫面內兩筆完整狀態。兩端皆為 DUAL、Manchester。TX 的累計最大間隔誤差為 10 µs，RX 的 12 筆報告為 8 µs，兩端 missed、qfull、logdrop 均為 0。截圖未顯示 TX 起訖、距離與環境光。兩端時間各自起算，無法由這些資料估計端對端延遲或多距離成功率。下一輪先量目前距離，再僅調整距離並重送 A。
 
+## 雙核心弱光重測
+
+截圖 42bac4cd 與 72e8bccb 存在本機 experiments/raw_data/local/phase7-weak-42bac4cd-72e8bccb。依 COM3_20261229T102516_051998Z.csv 分段，以下資料列從 1 開始計算，不含標題。兩張圖中的 seq=0 是首次成功的舊紀錄。畫面重複出現的 52 也只計一次。
+
+|來源|RX 資料列|搜尋時的 WEAK 提示|接收結果|
+|---|---|---|---|
+|42bac4cd [TX](../experiments/processed_data/phase7_dual_42bac4cd_COM4.csv) · [RX](../experiments/processed_data/phase7_dual_42bac4cd_COM3.csv)|1205 至 1277|52，t=1329560 ms|沒有有效位元事件，未鎖定前導碼|
+|72e8bccb [TX](../experiments/processed_data/phase7_dual_72e8bccb_COM4.csv) · [RX](../experiments/processed_data/phase7_dual_72e8bccb_COM3.csv)|1313 至 1443|73，t=1418635 ms|101 個有效位元事件，未鎖定，沒有通過驗證的封包|
+
+搜尋時的 span 是近期平滑值的極差，兩次提示時都小於最低對比 96。它與成功校準時由前導碼估計的亮暗差定義不同，不能據此計算整包光強衰減百分比。第二段稍後已能判定位元。第一次 Manchester 錯誤後，重新搜尋時收到的兩個完整字元為 0x55 與 0x57，不符合必要的兩個 0x55。接收端回報 SYNC、crc=NA，之後另有 STOP 與 Manchester 錯誤。這些事件不各自計為一包失敗。
+
+TX 第一張有 DONE seq=1，第二張只見累計時槽間隔從 440 增至 660，沒有完整起訖與序號。COM4 僅轉錄完整行。兩段 RX 分別有 12 和 13 筆 DUAL 狀態，最大累計取樣間隔誤差 8 µs。可見的兩端報告中 missed、qfull、logdrop 均為 0。兩端時鐘獨立，沒有用時間戳推定封包序號。距離、角度及環境光尚未記錄，未將結果歸因於特定距離，也不據此推算最遠傳輸距離。
+
+下一步保持同一韌體，先回到首次成功的位置傳送 A 確認復原。成功後在該位置與較遠位置之間取中間距離，固定對準角度和光照，記錄間距、校準結果及 CRC。
+
 ## 主機模擬結果
 
 執行 tests/run.ps1 會使用 tests/optics.cpp 的固定亂數種子重跑[合成情境資料](../experiments/simulation/phase7_optics.csv)。每個情境傳一包，兩組使用相同的合成轉換序列。固定組每 5 ms 取第一讀，自適應組使用四讀平均。此測試比較整套接收流程，無法單獨把結果歸因於某一項演算法。
