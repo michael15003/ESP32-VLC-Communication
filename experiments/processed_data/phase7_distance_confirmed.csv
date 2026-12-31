@@ -1,0 +1,11 @@
+distance_cm,shield,attempts,successes,failures,psr_pct,per_pct,source,distance_basis,attempts_basis
+1.0,1,3,3,0,100.0,0.0,user_report,reported,user_confirmed
+1.0,0,3,2,1,66.7,33.3,user_report,reported,reported
+1.5,1,3,3,0,100.0,0.0,user_report,reported,user_confirmed
+1.5,0,3,0,3,0.0,100.0,user_report,reported,reported
+2.0,1,3,2,1,66.7,33.3,user_report,reported,reported
+2.0,0,3,0,3,0.0,100.0,user_report,reported,reported
+2.2,1,3,1,2,33.3,66.7,user_report,user_confirmed,user_confirmed
+2.2,0,3,0,3,0.0,100.0,user_report,user_confirmed,user_confirmed
+2.5,1,3,0,3,0.0,100.0,user_report,reported,reported
+2.5,0,3,0,3,0.0,100.0,user_report,reported,reported

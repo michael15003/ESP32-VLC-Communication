@@ -1,5 +1,9 @@
 # 變更紀錄
 
+## 第五組期末交付
+
+[期末程式與實驗](https://github.com/michael15003/ESP32-VLC-Communication/tree/phase-7-adaptive)、[正式報告](https://github.com/michael15003/ESP32-VLC-Communication/blob/phase-7-adaptive/docs/report/%E7%AC%AC%E4%BA%94%E7%B5%84_%E5%9F%BA%E6%96%BC%E9%9B%99%20ESP32%20%E8%88%87%20FreeRTOS%20%E4%B9%8B%E8%87%AA%E9%81%A9%E6%87%89%E5%8F%AF%E8%A6%8B%E5%85%89%E9%80%9A%E8%A8%8A%E5%8A%A0%E5%AF%86%E5%8F%8A%E9%8C%AF%E8%AA%A4%E4%BF%AE%E6%AD%A3%E7%B3%BB%E7%B5%B1.pdf)及[實機影片](https://github.com/michael15003/ESP32-VLC-Communication/releases/tag/phase-7-demo)均可從首頁開啟。無聲成片約 4 分 46 秒，收錄正常傳輸、Hamming 單一錯位修正、CRC 拒收及多字元傳輸。保留原始拍攝計畫供參考。距離實驗的補測間距和每組次數均經實驗者確認。韌體維持原版。
+
 ## Phase 7　2.2 cm 補測與距離初測彙整
 
 保留有罩成功一次、無罩未成功的手動回報。間距與次數按前次測試安排記錄，更新五個距離的圖表與報告分析。未改動韌體或工具。
