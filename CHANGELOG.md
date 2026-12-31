@@ -1,5 +1,9 @@
 # 變更紀錄
 
+## 第五組期末交付
+
+[期末程式與實驗](https://github.com/michael15003/ESP32-VLC-Communication/tree/phase-7-adaptive)、[正式報告](https://github.com/michael15003/ESP32-VLC-Communication/blob/phase-7-adaptive/docs/report/%E7%AC%AC%E4%BA%94%E7%B5%84_%E5%9F%BA%E6%96%BC%E9%9B%99%20ESP32%20%E8%88%87%20FreeRTOS%20%E4%B9%8B%E8%87%AA%E9%81%A9%E6%87%89%E5%8F%AF%E8%A6%8B%E5%85%89%E9%80%9A%E8%A8%8A%E5%8A%A0%E5%AF%86%E5%8F%8A%E9%8C%AF%E8%AA%A4%E4%BF%AE%E6%AD%A3%E7%B3%BB%E7%B5%B1.pdf)及[實機影片](https://github.com/michael15003/ESP32-VLC-Communication/releases/tag/phase-7-demo)均可從首頁開啟。main 保留原始 ASCII 基準，以下紀錄為當時進度。
+
 ## Phase 2-2　首次推送至 GitHub
 
 - 建立私人儲存庫並設定 origin。已核對 main、phase-2-1-baseline 與 phase-2-2-host-tested 的遠端版本。
